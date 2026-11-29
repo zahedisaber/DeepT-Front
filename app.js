@@ -1936,10 +1936,19 @@ const DP_DOCS = [
       // are that file's DEFAULT_COURSE_NAME_GLOSSARY built-ins; a translator
       // can override any of them or add new terms, saved as
       // term_glossary["general_transcript"].
+      // Also the score-column abbreviations' English (DeepT-Back-End's
+      // SCORE_TERM_GLOSSARY) and any term in the student's particulars.
       glossary: { defaults: {
           "کارآموزی در عرصه": "Clinical Training",
           "کارآموزی": "Internship",
           "کارورزی": "Internship",
+          "(ن)": "(Theoretical)",
+          "(ع)": "(Practical)",
+          "حذ ا": "Emergency Drop",
+          "ح م": "Academic Drop",
+          "اع ش": "Announced",
+          "اد پ": "In Progress",
+          "اع ح": "Announced in Bylaw Drop",
       } },
     },
     { id:"azad_transcript", label:"ریزنمرات دانشگاه آزاد", full:true, fields:[
