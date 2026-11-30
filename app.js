@@ -3817,6 +3817,11 @@ function switchOfficeFinanceTab(tab) {
     setActive('of-tab-btn-invoices', tab === 'invoices');
     if (tab === 'performance') loadOfficeJobsStats();
     if (tab === 'invoices') loadAllInvoices();
+    // Chart.js sizes a canvas at creation time; a chart first built while its
+    // tab was hidden stays stuck at 0x0, so force a resize once the tab is
+    // actually visible again.
+    if (tab === 'financial' && _officeExpensePieChart) _officeExpensePieChart.resize();
+    if (tab === 'performance' && _officeJobPieChart) _officeJobPieChart.resize();
 }
 
 function officeRangePicker(containerId, fromId, toId, onChange) {
