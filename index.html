@@ -8,6 +8,7 @@
 <title>DeepT — مترجمیار خودکار اسناد </title>
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
@@ -1310,6 +1311,9 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
           </div>
           <div id="of-summary-total" class="text-2xl font-black en" style="color:var(--accent);">—</div>
           <div id="of-summary-breakdown" class="flex flex-wrap gap-2 mt-3"></div>
+          <div style="position:relative;height:320px;max-width:420px;margin:1rem auto 0;">
+            <canvas id="of-expense-pie"></canvas>
+          </div>
         </div>
 
         <div class="workspace-panel p-6">
@@ -1364,6 +1368,9 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
               <div class="text-[10px] font-bold mb-1" style="color:var(--text-muted);">متفرقه</div>
               <div id="oj-stat-motafarreghe" class="text-lg font-black en" style="color:var(--text-main);">—</div>
             </div>
+          </div>
+          <div style="position:relative;height:320px;max-width:420px;margin:1rem auto 0;">
+            <canvas id="oj-type-pie"></canvas>
           </div>
         </div>
 
