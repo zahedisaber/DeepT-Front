@@ -4066,6 +4066,47 @@ function renderOfficeExpenseSummary(summary) {
             ${OFFICE_EXPENSE_CATEGORY_FA[cat] || cat}: ${amount.toLocaleString()}
         </span>
     `).join('');
+    renderOfficeExpensePie(summary.by_category || {});
+}
+
+// Fixed palette (no customizable-color picker for expense categories, unlike
+// عملکرد's نوع کار -- these 5 categories are a closed, backend-validated set,
+// see office_finance.py's VALID_EXPENSE_CATEGORIES) -- reuses colors already
+// used elsewhere on this page for visual consistency.
+const OFFICE_EXPENSE_CATEGORY_COLORS = {
+    rent: '#f59e0b', salary: '#38bdf8', utilities: '#a78bfa',
+    software: '#4ade80', other: '#94a3b8',
+};
+let _officeExpensePieChart = null;
+
+// Chart.js instances can't be re-created every render (the canvas keeps
+// growing/leaking) -- update the existing one's data in place once it
+// exists, matching the officeRangePicker/myPriceList convention elsewhere
+// of "set up once, refresh in place" rather than tearing down and rebuilding.
+function renderOfficeExpensePie(byCategory) {
+    const canvas = document.getElementById('of-expense-pie');
+    if (!canvas || typeof Chart === 'undefined') return;
+    const cats = Object.keys(OFFICE_EXPENSE_CATEGORY_FA);
+    const data = cats.map(c => byCategory[c] || 0);
+    const labels = cats.map(c => OFFICE_EXPENSE_CATEGORY_FA[c]);
+    const colors = cats.map(c => OFFICE_EXPENSE_CATEGORY_COLORS[c]);
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#e5e7eb';
+
+    if (_officeExpensePieChart) {
+        _officeExpensePieChart.data.labels = labels;
+        _officeExpensePieChart.data.datasets[0].data = data;
+        _officeExpensePieChart.options.plugins.legend.labels.color = textColor;
+        _officeExpensePieChart.update();
+        return;
+    }
+    _officeExpensePieChart = new Chart(canvas.getContext('2d'), {
+        type: 'pie',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { family: 'Vazirmatn', size: 11 }, boxWidth: 12, padding: 10 } } },
+        },
+    });
 }
 
 function renderOfficeExpenseRows(rows) {
@@ -4132,6 +4173,12 @@ const OFFICE_JOB_TYPE_FA = { tayidi: 'تاییدی', gheyr_tayidi: 'غیرتای
 // the legend spans (see refreshOfficeJobColorUI()).
 const OFFICE_JOB_TYPE_DEFAULT_COLORS = { tayidi: '#a78bfa', gheyr_tayidi: '#2dd4bf', motafarreghe: '#f59e0b' };
 let OFFICE_JOB_TYPE_COLORS = { ...OFFICE_JOB_TYPE_DEFAULT_COLORS };
+// Declared up here (not next to renderOfficeJobPie() below, where it's
+// actually used) because refreshOfficeJobColorUI() -- which reads it --
+// gets called once at top-level script load further down this file; a
+// `let` declared after that call point would still be in its temporal
+// dead zone at that moment and throw.
+let _officeJobPieChart = null;
 const OFFICE_JOB_TYPE_COLORS_STORAGE_KEY = 'deept_office_job_type_colors';
 
 function loadOfficeJobTypeColorOverrides() {
@@ -4151,6 +4198,19 @@ function refreshOfficeJobColorUI() {
         el.style.background = OFFICE_JOB_TYPE_COLORS[el.dataset.ojType] || el.style.background;
     });
     if (isProfilePageOpen()) renderActivityListPage();
+    // The عملکرد pie's own slice colors should follow the same customizable
+    // palette live, without needing a full data refetch -- re-pull its
+    // current counts straight from the already-rendered stat tiles rather
+    // than re-fetching, since only the colors changed, not the data.
+    if (_officeJobPieChart) {
+        const byType = {};
+        Object.keys(OFFICE_JOB_TYPE_FA).forEach(k => {
+            byType[k] = parseInt(document.getElementById(
+                k === 'gheyr_tayidi' ? 'oj-stat-gheyr-tayidi' : `oj-stat-${k}`
+            )?.textContent.replace(/,/g, ''), 10) || 0;
+        });
+        renderOfficeJobPie(byType);
+    }
 }
 
 function setOfficeJobTypeColor(type, color) {
@@ -4221,6 +4281,38 @@ function renderOfficeJobSummary(summary) {
     document.getElementById('oj-stat-tayidi').textContent = (summary.by_type && summary.by_type.tayidi) || 0;
     document.getElementById('oj-stat-gheyr-tayidi').textContent = (summary.by_type && summary.by_type.gheyr_tayidi) || 0;
     document.getElementById('oj-stat-motafarreghe').textContent = (summary.by_type && summary.by_type.motafarreghe) || 0;
+    renderOfficeJobPie(summary.by_type || {});
+}
+
+// Reuses OFFICE_JOB_TYPE_COLORS (the same customizable, localStorage-backed
+// palette the 🎨 picker and activity-list dots already use) so the pie's
+// slice colors always match the legend/dots elsewhere on this page, and
+// update live when the user picks new colors (see refreshOfficeJobColorUI).
+function renderOfficeJobPie(byType) {
+    const canvas = document.getElementById('oj-type-pie');
+    if (!canvas || typeof Chart === 'undefined') return;
+    const types = Object.keys(OFFICE_JOB_TYPE_FA);
+    const data = types.map(t => byType[t] || 0);
+    const labels = types.map(t => OFFICE_JOB_TYPE_FA[t]);
+    const colors = types.map(t => OFFICE_JOB_TYPE_COLORS[t] || OFFICE_JOB_TYPE_DEFAULT_COLORS[t]);
+    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#e5e7eb';
+
+    if (_officeJobPieChart) {
+        _officeJobPieChart.data.labels = labels;
+        _officeJobPieChart.data.datasets[0].data = data;
+        _officeJobPieChart.data.datasets[0].backgroundColor = colors;
+        _officeJobPieChart.options.plugins.legend.labels.color = textColor;
+        _officeJobPieChart.update();
+        return;
+    }
+    _officeJobPieChart = new Chart(canvas.getContext('2d'), {
+        type: 'pie',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { family: 'Vazirmatn', size: 11 }, boxWidth: 12, padding: 10 } } },
+        },
+    });
 }
 
 // "جزئیات" column -- نرخنامه-shaped quantities (base_quantity/
