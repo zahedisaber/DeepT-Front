@@ -4095,7 +4095,7 @@ function renderOfficeExpensePie(byCategory) {
     const data = cats.map(c => byCategory[c] || 0);
     const labels = cats.map(c => OFFICE_EXPENSE_CATEGORY_FA[c]);
     const colors = cats.map(c => OFFICE_EXPENSE_CATEGORY_COLORS[c]);
-    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#e5e7eb';
+    const textColor = getComputedStyle(document.body).getPropertyValue('--text-main').trim() || '#e5e7eb';
 
     if (_officeExpensePieChart) {
         _officeExpensePieChart.data.labels = labels;
@@ -4300,7 +4300,7 @@ function renderOfficeJobPie(byType) {
     const data = types.map(t => byType[t] || 0);
     const labels = types.map(t => OFFICE_JOB_TYPE_FA[t]);
     const colors = types.map(t => OFFICE_JOB_TYPE_COLORS[t] || OFFICE_JOB_TYPE_DEFAULT_COLORS[t]);
-    const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-main').trim() || '#e5e7eb';
+    const textColor = getComputedStyle(document.body).getPropertyValue('--text-main').trim() || '#e5e7eb';
 
     if (_officeJobPieChart) {
         _officeJobPieChart.data.labels = labels;
