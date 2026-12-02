@@ -1108,7 +1108,8 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
         </div>
         <input type="number" id="homePaymentAmountInput" value="500000" step="25000" min="25000" class="converter-input text-left" dir="ltr" style="font-size:.8rem;width:7.5rem;" aria-label="مبلغ افزایش اعتبار">
         <button type="button" onclick="triggerShaparakPayment(parseInt(document.getElementById('homePaymentAmountInput').value, 10))" class="font-black text-xs px-3 py-2.5 rounded-lg transition shrink-0" style="background:var(--accent);color:var(--btn-text-on-accent);">🏦 درگاه بانکی</button>
-        <button type="button" onclick="triggerCardToCardPayment(parseInt(document.getElementById('homePaymentAmountInput').value, 10))" class="text-xs font-bold px-3 py-2.5 rounded-lg transition shrink-0" style="background:var(--card-surface);color:var(--text-main);border:1px solid var(--border-subtle);">💳 کارت‌به‌کارت</button>
+        <!-- کارت‌به‌کارت temporarily disabled -- hidden, not removed, so it can come back easily. -->
+        <button type="button" onclick="triggerCardToCardPayment(parseInt(document.getElementById('homePaymentAmountInput').value, 10))" class="hidden text-xs font-bold px-3 py-2.5 rounded-lg transition shrink-0" style="background:var(--card-surface);color:var(--text-main);border:1px solid var(--border-subtle);">💳 کارت‌به‌کارت</button>
         <button type="button" onclick="openWorkspaceDashboard()" class="text-xs font-bold px-4 py-2.5 rounded-lg transition shrink-0" style="background:var(--card-surface);color:var(--text-main);border:1px solid var(--border-subtle);">ویرایش پروفایل</button>
       </div>
     </div>
@@ -1568,7 +1569,8 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
                                 <span class="pay-method-sub">پرداخت آنلاین با کارت بانکی (شتاب)</span>
                             </span>
                         </button>
-                        <button type="button" onclick="triggerCardToCardPayment()" class="pay-method">
+                        <!-- کارت‌به‌کارت temporarily disabled -- hidden, not removed, so it can come back easily. -->
+                        <button type="button" onclick="triggerCardToCardPayment()" class="pay-method hidden">
                             <span class="pay-method-icon" aria-hidden="true">💳</span>
                             <span class="pay-method-text">
                                 <span class="pay-method-title">کارت‌به‌کارت</span>
