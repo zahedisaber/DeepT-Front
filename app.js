@@ -9926,19 +9926,29 @@ setTimeout(() => {
     } catch(e) { err.textContent='خطا در اتصال.'; err.classList.add('show'); btn.textContent='ورود'; btn.disabled=false; }
 }
 
+// Bump this whenever the قوانین و مقررات text in #termsOverlay changes --
+// sent to the backend as terms_version so we know which text each user
+// actually agreed to.
+const TERMS_VERSION = '2026-12-08';
+
+function openTermsModal() { document.getElementById('termsOverlay').classList.add('open'); }
+function closeTermsModal() { document.getElementById('termsOverlay').classList.remove('open'); }
+
 async function handleSignup() {
     const name  = document.getElementById('su-name').value.trim();
     const email = document.getElementById('su-email').value.trim();
     const pass  = document.getElementById('su-pass').value;
+    const terms = document.getElementById('su-terms-accept');
     const err   = document.getElementById('su-error');
     const btn   = document.querySelector('#signupForm .modal-btn');
     err.classList.remove('show');
     if (!name||!email||!pass) { err.textContent='لطفاً همه فیلدها را پر کنید.'; err.classList.add('show'); return; }
     if (pass.length<8)        { err.textContent='رمز عبور باید حداقل ۸ کاراکتر باشد.'; err.classList.add('show'); return; }
     if (!email.includes('@')) { err.textContent='یک ایمیل معتبر وارد کنید.'; err.classList.add('show'); return; }
+    if (!terms || !terms.checked) { err.textContent='برای ثبت‌نام باید قوانین و مقررات استفاده از خدمات را بپذیرید.'; err.classList.add('show'); return; }
     btn.textContent='در حال ثبت‌نام...'; btn.disabled=true;
     try {
-        const {ok,data} = await corePost('/auth/signup', {email, password:pass, full_name:name, account_type:'individual'});
+        const {ok,data} = await corePost('/auth/signup', {email, password:pass, full_name:name, account_type:'individual', accepted_terms:true, terms_version:TERMS_VERSION});
         if (!ok) { err.textContent=data.detail||'این ایمیل قبلاً ثبت شده است.'; err.classList.add('show'); btn.textContent='ساخت حساب'; btn.disabled=false; return; }
         document.getElementById('signupForm').style.display='none';
         document.getElementById('signupSuccess').classList.add('show');
@@ -9969,6 +9979,8 @@ function openSignup() {
     if (err) { err.textContent=''; err.classList.remove('show'); }
     const btn = document.querySelector('#signupForm .modal-btn');
     if (btn) { btn.textContent='ساخت حساب'; btn.disabled=false; }
+    const terms = document.getElementById('su-terms-accept');
+    if (terms) terms.checked = false;
     document.getElementById('signupOverlay').classList.add('open');
 }
 function openAuthModal() { openLogin(); }
@@ -10008,7 +10020,7 @@ function openResetPassword(token) {
     document.getElementById('resetPasswordOverlay').classList.add('open');
 }
 function closeModals()   {
-    ['loginOverlay','signupOverlay','quickStartOverlay','forgotPasswordOverlay','resetPasswordOverlay'].forEach(id=>{
+    ['loginOverlay','signupOverlay','quickStartOverlay','forgotPasswordOverlay','resetPasswordOverlay','termsOverlay'].forEach(id=>{
         const el=document.getElementById(id); if(el) el.classList.remove('open');
     });
     qsReset();

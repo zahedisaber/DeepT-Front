@@ -912,6 +912,30 @@ footer {
     box-shadow: 0 32px 64px rgba(0, 0, 0, 0.45);
 }
 
+.overlay .modal.modal-wide {
+    max-width: 640px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+}
+
+.terms-body {
+    max-height: 48vh;
+    overflow-y: auto;
+    margin: 1rem 0;
+    padding-inline-end: .5rem;
+    font-size: .82rem;
+    line-height: 1.9;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+.terms-body h4 {
+    color: var(--text);
+    font-size: .88rem;
+    margin: 1.1rem 0 .35rem;
+}
+.terms-body p { margin: 0 0 .5rem; }
+
 .modal {
     background: var(--bg2); border: 1px solid var(--border2);
     border-radius: 1.5rem; padding: 2.25rem;
