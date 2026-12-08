@@ -8668,6 +8668,16 @@ function applyRouteForPath(path) {
         showLandingView();
         openLogin();
 
+    } else if (path === '/terms') {
+
+        showLandingView();
+        openTermsModal();
+
+    } else if (path === '/about') {
+
+        showLandingView();
+        openAboutModal();
+
     } else if (path === '/admin') {
 
         if (currentUserSession) {
@@ -9934,6 +9944,24 @@ const TERMS_VERSION = '2026-12-08';
 function openTermsModal() { document.getElementById('termsOverlay').classList.add('open'); }
 function closeTermsModal() { document.getElementById('termsOverlay').classList.remove('open'); }
 
+let _aboutStatsLoaded = false;
+async function openAboutModal() {
+    document.getElementById('aboutOverlay').classList.add('open');
+    if (_aboutStatsLoaded) return;
+    _aboutStatsLoaded = true;
+    const line = document.getElementById('about-stat-line');
+    try {
+        const res = await fetch(`${CORE}/stats/public`);
+        const data = await res.json();
+        const n = Number(data.completed_jobs) || 0;
+        line.textContent = `تاکنون ${n.toLocaleString('fa-IR')} سند با DeepT ترجمه شده است.`;
+    } catch (e) {
+        _aboutStatsLoaded = false; // allow a retry on the next open
+        line.textContent = 'آمار در حال حاضر در دسترس نیست.';
+    }
+}
+function closeAboutModal() { document.getElementById('aboutOverlay').classList.remove('open'); }
+
 async function handleSignup() {
     const name  = document.getElementById('su-name').value.trim();
     const email = document.getElementById('su-email').value.trim();
@@ -10020,7 +10048,7 @@ function openResetPassword(token) {
     document.getElementById('resetPasswordOverlay').classList.add('open');
 }
 function closeModals()   {
-    ['loginOverlay','signupOverlay','quickStartOverlay','forgotPasswordOverlay','resetPasswordOverlay','termsOverlay'].forEach(id=>{
+    ['loginOverlay','signupOverlay','quickStartOverlay','forgotPasswordOverlay','resetPasswordOverlay','termsOverlay','aboutOverlay'].forEach(id=>{
         const el=document.getElementById(id); if(el) el.classList.remove('open');
     });
     qsReset();
