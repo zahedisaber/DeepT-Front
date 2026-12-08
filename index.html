@@ -937,6 +937,34 @@
   </div>
 </div>
 
+<div role="dialog" aria-modal="true" class="overlay" id="aboutOverlay">
+  <div class="modal modal-wide">
+    <button type="button" class="modal-close" onclick="closeAboutModal()">بستن ✕</button>
+    <h2>درباره DeepT</h2>
+    <p class="modal-sub">از ۱۴۰۲ در حال ساخت — یک تیم سه‌نفره</p>
+    <div class="terms-body">
+      <h4>چه کاری انجام می‌دهیم</h4>
+      <p>DeepT دو خدمت مجزا ارائه می‌دهد: <strong>ترجمه خودکار اسناد</strong> (پیش‌نویس ترجمه با کمک هوش مصنوعی، که جایگزین مترجم رسمی و تأییدیه‌های قانونی نیست) و <strong>مدیریت دفتر ترجمه</strong> (نرم‌افزار CRM برای دفاتر ترجمه رسمی/دارالترجمه‌ها). جزئیات کامل هرکدام در <a href="javascript:void(0)" onclick="closeAboutModal();openTermsModal();">قوانین و مقررات استفاده از خدمات</a> آمده است.</p>
+
+      <h4>تیم ما</h4>
+      <p>یک تیم سه‌نفره از سال ۱۴۰۲ روی DeepT کار کرده‌ایم: یک <strong>مترجم رسمی قوه قضائیه</strong>، یک <strong>برنامه‌نویس</strong> و یک <strong>مهندس بینایی ماشین</strong>.</p>
+
+      <h4>تاکنون</h4>
+      <p id="about-stat-line">در حال بارگذاری آمار…</p>
+
+      <h4>داده‌ها و امنیت</h4>
+      <p>سند بارگذاری‌شده برای ترجمه خودکار، حداکثر ۱۲ ساعت پس از اتمام پردازش روی سرور می‌ماند و سپس به‌صورت خودکار حذف می‌شود. پردازش هوش مصنوعی از طریق یک حساب پولی (نه رایگان) انجام می‌شود که طبق قرارداد همان سرویس، محتوای ارسالی را برای آموزش مدل استفاده نمی‌کند؛ DeepT هم خودش هیچ مدلی را روی اسناد کاربران آموزش نمی‌دهد. سرور اصلی روی یک آی‌پی اختصاصی اجرا می‌شود. جزئیات کامل در <a href="javascript:void(0)" onclick="closeAboutModal();openTermsModal();">قوانین و مقررات</a>.</p>
+
+      <h4>مجوز و تماس</h4>
+      <p>DeepT یک کسب‌وکار خرد است (نه یک شرکت ثبت‌شده) و دارای نماد اعتماد الکترونیکی (اینماد) است. برای تماس: <a href="mailto:support@deept.ir" class="en">support@deept.ir</a> — <span class="en" dir="ltr">۰۹۱۳۱۴۳۱۶۵۹</span></p>
+      <div class="enamad-seal" style="margin-top:.5rem;">
+        <a referrerpolicy="origin" target="_blank" href="https://trustseal.enamad.ir/?id=8094191&amp;Code=5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c"><img referrerpolicy="origin" src="https://trustseal.enamad.ir/logo.aspx?id=8094191&amp;Code=5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c" alt="نماد اعتماد الکترونیکی" style="cursor:pointer" code="5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c"></a>
+      </div>
+    </div>
+    <button type="button" class="modal-btn" onclick="closeAboutModal()">بستن و بازگشت</button>
+  </div>
+</div>
+
 <!-- ── VIEW 09b · forgot/reset password (single copy -- new, not part of the
      login/signup landing-page duplication above; see openForgotPassword()/
      openResetPassword() in app.js) ── -->
@@ -3167,8 +3195,8 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
       <a href="mailto:support@deept.ir" class="en">support@deept.ir</a>
       <a href="tel:09131431659" class="en" dir="ltr">09131431659</a>
       <a href="tel:03432532141" class="en" dir="ltr">03432532141</a>
-      <a href="#">حریم خصوصی</a>
-      <a href="#">تماس با ما</a>
+      <a href="/terms" onclick="event.preventDefault();navigateTo('/terms');openTermsModal();">قوانین و مقررات</a>
+      <a href="/about" onclick="event.preventDefault();navigateTo('/about');openAboutModal();">درباره ما</a>
     </div>
     <!-- Must stay byte-for-byte identical to the business info registered in
          the Enamad panel (reg2.enamad.ir/CallInfo/CallInfoEdit) -- a mismatch
