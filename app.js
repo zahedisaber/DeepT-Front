@@ -9939,7 +9939,7 @@ setTimeout(() => {
 // Bump this whenever the قوانین و مقررات text in #termsOverlay changes --
 // sent to the backend as terms_version so we know which text each user
 // actually agreed to.
-const TERMS_VERSION = '2026-12-08';
+const TERMS_VERSION = '2026-12-08b';
 
 function openTermsModal() { document.getElementById('termsOverlay').classList.add('open'); }
 function closeTermsModal() { document.getElementById('termsOverlay').classList.remove('open'); }
