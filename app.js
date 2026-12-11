@@ -127,6 +127,17 @@ const DOCUMENT_REGISTRY = {
         courseCodesToggle:   true,
         chunkedUpload:       true,
     },
+    'ferdowsi-transcript': {
+        label:               'ریزنمرات دانشگاه فردوسی مشهد',
+        // Ferdowsi University's own printout (کارنامه فارغ التحصیلی): each
+        // semester box read enlarged (see ferdowsi_transcript.py on
+        // DeepT-Back-End). Passport sessions are matched to the student.
+        endpoint: `${BACKEND}/api/translate/ferdowsi-transcript`,
+        active:              true,
+        usePassportSession:  true,
+        courseCodesToggle:   true,
+        chunkedUpload:       true,
+    },
     'insurance-record': {
         label:               'سوابق کامل بیمه تامین اجتماعی',
         endpoint: `${BACKEND}/api/translate/insurance-record`,
@@ -1949,6 +1960,18 @@ const DP_DOCS = [
           "اع ش": "Announced",
           "اد پ": "In Progress",
           "اع ح": "Announced in Bylaw Drop",
+      } },
+    },
+    { id:"ferdowsi_transcript", label:"ریزنمرات دانشگاه فردوسی مشهد", full:true, fields:[],
+      // This document's own glossary (ferdowsi_transcript.py's
+      // DEFAULT_COURSE_NAME_GLOSSARY), saved as
+      // term_glossary["ferdowsi_transcript"] -- the Golestan transcript's
+      // terms never apply here, nor these there.
+      glossary: { defaults: {
+          "رساله دکتری": "PhD Dissertation",
+          "پایان نامه": "Thesis",
+          "آمادگی برای امتحان جامع": "Preparation for the Comprehensive Exam",
+          "امتحان جامع": "Comprehensive Exam",
       } },
     },
     { id:"azad_transcript", label:"ریزنمرات دانشگاه آزاد", full:true, fields:[
