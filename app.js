@@ -1962,7 +1962,10 @@ const DP_DOCS = [
           "اع ح": "Announced in Bylaw Drop",
       } },
     },
-    { id:"ferdowsi_transcript", label:"ریزنمرات دانشگاه فردوسی مشهد", full:true, fields:[],
+    { id:"ferdowsi_transcript", label:"ریزنمرات دانشگاه فردوسی مشهد", full:true, fields:[
+        { key:"status_legend_title", label:"عنوان توضیح وضع نمرات", kind:"simple", def:"Grade Status Codes Legend" },
+        { key:"status_legend", label:"توضیح وضع نمرات (۱=عادی، ۲=حذف شده، ...)", kind:"simple", def:"1 = Normal | 2 = Deleted | 3 = Deleted (Single Course) | 4 = Deleted (Emergency) | 5 = Deleted (Committee) | 6 = Deleted (Shahed Affairs) | 7 = Probationary Deletion | 8 = Mandatory Deletion | 9 = Reported | 10 = Continuing | 11 = Absent | 12 = Zero | 13 = Educational Council Deletion | 14 = Term Deletion | 15 = Term Deletion (Term 1) | 16 = Note 2, Art. 11 | 17 = Compensatory | 18 = Selected University Committee Deletion | 19 = Bylaw Deletion | 20 = Deletion upon Shahed & Veterans Affairs Recommendation | 21 = Bylaw for Distinguished Students (Letter No. 21/3578 dated March 15, 2004 [1382/12/25]) | 22 = Deletion per Annex Note to Art. 16 | 23 = Exempt from GPA Calculation per Art. 22 of 1995 (1374) Bylaw | * = Course completed at another university | # = Course completed in previous major at this university | $ = Course not accepted | W = Course deleted" },
+    ],
       // This document's own glossary (ferdowsi_transcript.py's
       // DEFAULT_COURSE_NAME_GLOSSARY), saved as
       // term_glossary["ferdowsi_transcript"] -- the Golestan transcript's
