@@ -127,6 +127,17 @@ const DOCUMENT_REGISTRY = {
         courseCodesToggle:   true,
         chunkedUpload:       true,
     },
+    'ferdowsi-transcript': {
+        label:               'ریزنمرات دانشگاه فردوسی مشهد',
+        // Ferdowsi University's own printout (کارنامه فارغ التحصیلی): each
+        // semester box read enlarged (see ferdowsi_transcript.py on
+        // DeepT-Back-End). Passport sessions are matched to the student.
+        endpoint: `${BACKEND}/api/translate/ferdowsi-transcript`,
+        active:              true,
+        usePassportSession:  true,
+        courseCodesToggle:   true,
+        chunkedUpload:       true,
+    },
     'insurance-record': {
         label:               'سوابق کامل بیمه تامین اجتماعی',
         endpoint: `${BACKEND}/api/translate/insurance-record`,
@@ -1949,6 +1960,21 @@ const DP_DOCS = [
           "اع ش": "Announced",
           "اد پ": "In Progress",
           "اع ح": "Announced in Bylaw Drop",
+      } },
+    },
+    { id:"ferdowsi_transcript", label:"ریزنمرات دانشگاه فردوسی مشهد", full:true, fields:[
+        { key:"status_legend_title", label:"عنوان توضیح وضع نمرات", kind:"simple", def:"Grade Status Codes Legend" },
+        { key:"status_legend", label:"توضیح وضع نمرات (۱=عادی، ۲=حذف شده، ...)", kind:"simple", def:"1 = Normal | 2 = Withdrawn | 3 = Single-Course Withdrawal | 4 = Emergency Withdrawal | 5 = Commission Withdrawal | 6 = Shahed Headquarters Withdrawal | 7 = Conditional Withdrawal | 8 = Mandatory Withdrawal | 9 = Not Reported | 10 = In Progress | 11 = Absent | 12 = Zero | 13 = Educational Council Withdrawal | 14 = Semester Withdrawal | 15 = Withdrawal of Semester Withdrawal | 16 = Note 2 of Article 11 | 17 = Compensatory | 18 = Withdrawal by the Faculty's Selected Committee | 19 = Withdrawal under the Educational Bylaw | 20 = Withdrawal on the Recommendation of the Office of Shahed and Veterans' Affairs, per Ministerial Circular No. 16547 dated February 5, 2005 | 21 = Bylaw on Taking Additional Courses for Exceptionally Talented Students in the Master's Degree (Ministry Letter No. 21/3578 dated March 15, 2005) | 22 = Withdrawal under the Appended Note to Article 18 of the Educational Bylaw | 23 = Withdrawal under Note 1 of Article 16 | 24 = Not Included in the Overall GPA, per Article 33 of the 2015 (1394) Bylaw | * = This course was passed at another university. | # = This course was passed in a previous major at this university. | $ = This course was not accepted. | W = This course was withdrawn." },
+    ],
+      // This document's own glossary (ferdowsi_transcript.py's
+      // DEFAULT_COURSE_NAME_GLOSSARY), saved as
+      // term_glossary["ferdowsi_transcript"] -- the Golestan transcript's
+      // terms never apply here, nor these there.
+      glossary: { defaults: {
+          "رساله دکتری": "PhD Dissertation",
+          "پایان نامه": "Thesis",
+          "آمادگی برای امتحان جامع": "Preparation for the Comprehensive Exam",
+          "امتحان جامع": "Comprehensive Exam",
       } },
     },
     { id:"azad_transcript", label:"ریزنمرات دانشگاه آزاد", full:true, fields:[
