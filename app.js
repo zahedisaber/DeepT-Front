@@ -8694,6 +8694,19 @@ function applyRouteForPath(path) {
         showLandingView();
         openLogin();
 
+    } else if (path === '/signup') {
+
+        // Linked from the static SEO pages (/documents/…, /date-converter/…)
+        // as their "ثبت‌نام رایگان" CTA. A logged-in visitor has nothing to
+        // sign up for, so they land on their home panels instead.
+        if (currentUserSession) {
+            history.replaceState({ path: '/home' }, '', '/home');
+            openHomePanels(false);
+        } else {
+            showLandingView();
+            openSignup();
+        }
+
     } else if (path === '/terms') {
 
         showLandingView();
@@ -10186,19 +10199,28 @@ function openQuickStart() {
 // ── MODALS ──
 
 // ── DATE CONVERTER ──
+// Jalali -> Gregorian, using the 33-year "breaks" algorithm of jalaali-js
+// (MIT, github.com/jalaali/jalaali-js). The simple arithmetic formula that
+// used to live here drifted by ONE DAY in many years (e.g. 1302-1375,
+// 1478-1499): 15 Shahrivar 1375 came out as 1996-09-06 instead of the real
+// 1996-09-05 -- a wrong birth date in an official translation. pages.js
+// carries the same implementation; tests/seo-pages.test.cjs checks both.
+const _JAL_BREAKS=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+function _jdiv(a,b){return ~~(a/b);}
+function _jmod(a,b){return a-~~(a/b)*b;}
+function _jalCal(jy){
+    let leapJ=-14,jp=_JAL_BREAKS[0],jump=0;
+    for(let i=1;i<_JAL_BREAKS.length;i++){const jm=_JAL_BREAKS[i];jump=jm-jp;if(jy<jm)break;leapJ+=_jdiv(jump,33)*8+_jdiv(_jmod(jump,33),4);jp=jm;}
+    let n=jy-jp;leapJ+=_jdiv(n,33)*8+_jdiv(_jmod(n,33)+3,4);
+    if(_jmod(jump,33)===4&&jump-n===4)leapJ++;
+    const gy=jy+621,leapG=_jdiv(gy,4)-_jdiv((_jdiv(gy,100)+1)*3,4)-150;
+    return{gy,march:20+leapJ-leapG};
+}
+function _g2d(gy,gm,gd){let d=_jdiv((gy+_jdiv(gm-8,6)+100100)*1461,4)+_jdiv(153*_jmod(gm+9,12)+2,5)+gd-34840408;return d-_jdiv(_jdiv(gy+100100+_jdiv(gm-8,6),100)*3,4)+752;}
+function _d2g(jdn){let j=4*jdn+139361631;j+=_jdiv(_jdiv(4*jdn+183187720,146097)*3,4)*4-3908;const i=_jdiv(_jmod(j,1461),4)*5+308;const gd=_jdiv(_jmod(i,153),5)+1,gm=_jmod(_jdiv(i,153),12)+1;return{gy:_jdiv(j,1461)-100100+_jdiv(8-gm,6),gm,gd};}
 function j2g(jy,jm,jd){
-    jy-=979;jm-=1;jd-=1;
-    let n=365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4);
-    for(let i=0;i<jm;i++)n+=(i<6)?31:30;
-    n+=jd;let g=n+79;
-    let gy=1600+400*Math.floor(g/146097);g%=146097;
-    let lp=true;
-    if(g>=36525){g--;gy+=100*Math.floor(g/36524);g%=36524;if(g>=365){g++;lp=false;}}
-    gy+=4*Math.floor(g/1461);g%=1461;
-    if(g>=366){lp=false;g--;gy+=Math.floor(g/365);g%=365;}
-    let gm,gd;const d=[31,lp?29:28,31,30,31,30,31,31,30,31,30,31];
-    for(let i=0;i<12;i++){if(g<d[i]){gm=i+1;gd=g+1;break;}g-=d[i];}
-    return{gy,gm,gd};
+    const r=_jalCal(jy);
+    return _d2g(_g2d(r.gy,3,r.march)+(jm-1)*31-_jdiv(jm,7)*(jm-7)+jd-1);
 }
 /* ============ SECTION: DATE TOOL + QUICK-START PIPELINE ============
    Persian->Gregorian converter (j2g) + no-signup quick-start modal. ============ */

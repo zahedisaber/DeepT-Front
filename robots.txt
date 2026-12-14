@@ -1,0 +1,23 @@
+# deept.ir — public pages are "/", /documents/…, /date-converter/ and
+# /translation-office-software/. Everything below is a client-side app route
+# (see applyRouteForPath in app.js) that serves the same index.html as "/",
+# so crawling it only produces duplicates of the homepage or login prompts.
+User-agent: *
+Disallow: /dashboard
+Disallow: /new-project
+Disallow: /clients
+Disallow: /schedule
+Disallow: /settings
+Disallow: /account-settings
+Disallow: /doc-samples
+Disallow: /price-list
+Disallow: /home
+Disallow: /hr
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /*?reset_token=
+Disallow: /*?activated=
+Disallow: /*?topup=
+
+Sitemap: https://deept.ir/sitemap.xml
