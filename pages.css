@@ -28,7 +28,10 @@
 }
 .page-main h3 { font-size: 1.05rem; font-weight: 700; color: var(--text); margin: 1.5rem 0 .5rem; }
 .page-main p { font-size: 1rem; line-height: 2; margin-bottom: 1rem; }
-.page-main a { color: var(--accent); }
+/* Plain text links only: buttons (.btn-primary/.btn-ghost/...) keep their own
+   colors. Without :not(), this rule outranked .btn-primary's white text and
+   made light mode's CTA blue-on-blue (blank-looking). */
+.page-main a:not([class*="btn"]) { color: var(--accent); }
 .lead { font-size: 1.1rem !important; color: var(--muted) !important; }
 
 .prose-list { padding-right: 1.4rem; margin-bottom: 1rem; }

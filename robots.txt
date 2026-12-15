@@ -1,7 +1,8 @@
-# deept.ir — public pages are "/", /documents/…, /date-converter/ and
+# deept.ir: public pages are "/", /documents/..., /date-converter/ and
 # /translation-office-software/. Everything below is a client-side app route
 # (see applyRouteForPath in app.js) that serves the same index.html as "/",
 # so crawling it only produces duplicates of the homepage or login prompts.
+# Keep this file plain ASCII: the server sends it without a charset.
 User-agent: *
 Disallow: /dashboard
 Disallow: /new-project

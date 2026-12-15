@@ -141,3 +141,13 @@ test("app.js j2g (landing + home date converter) and pages.js agree with Intl's 
             `app.js j2g(${ref.jy}/${ref.jm}/${ref.jd})`);
     }
 });
+
+test('sitemap.xml is well-formed enough for XML parsers; robots.txt is plain ASCII', () => {
+    const xml = files['sitemap.xml'];
+    assert.ok(xml.startsWith('<?xml '), 'XML declaration must be the very first bytes');
+    // XML forbids "--" inside a comment; browsers and Google reject the file.
+    for (const [, body] of xml.matchAll(/<!--([\s\S]*?)-->/g)) assert.ok(!body.includes('--'), `"--" in sitemap comment: ${body}`);
+    assert.equal((xml.match(/<url>/g) || []).length, (xml.match(/<\/url>/g) || []).length);
+    // Served without a charset, so any non-ASCII byte shows up as mojibake.
+    assert.ok(/^[\x00-\x7F]*$/.test(read('robots.txt')), 'robots.txt must be ASCII');
+});
