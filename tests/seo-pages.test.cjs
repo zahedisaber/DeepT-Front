@@ -83,7 +83,7 @@ test('SEO page paths never shadow an SPA route, and robots.txt does not block th
 
 test('landing page: canonical, parseable JSON-LD, and Offer price matches the pricing card', () => {
     const html = read('index.html');
-    assert.ok(html.includes('<link rel="canonical" href="https://deept.ir/">'));
+    assert.ok(html.includes('<link rel="canonical" href="https://www.deept.ir/">'));
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((b) => JSON.parse(b[1]));
     const graph = blocks.find((b) => b['@graph'])['@graph'];
     const price = graph.find((n) => n['@type'] === 'SoftwareApplication').offers.price;
@@ -150,4 +150,12 @@ test('sitemap.xml is well-formed enough for XML parsers; robots.txt is plain ASC
     assert.equal((xml.match(/<url>/g) || []).length, (xml.match(/<\/url>/g) || []).length);
     // Served without a charset, so any non-ASCII byte shows up as mojibake.
     assert.ok(/^[\x00-\x7F]*$/.test(read('robots.txt')), 'robots.txt must be ASCII');
+});
+
+test('every absolute deept.ir URL uses the canonical www host (deept.ir 301s to www)', () => {
+    const all = { ...files, 'robots.txt': read('robots.txt') };
+    for (const [rel, content] of Object.entries(all)) {
+        const bad = content.match(/https?:\/\/deept\.ir[^\s"'<]*/g);
+        assert.equal(bad, null, `${rel} links to the redirecting host: ${bad && bad[0]}`);
+    }
 });
