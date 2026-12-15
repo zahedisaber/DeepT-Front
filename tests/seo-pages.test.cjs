@@ -159,3 +159,42 @@ test('every absolute deept.ir URL uses the canonical www host (deept.ir 301s to 
         assert.equal(bad, null, `${rel} links to the redirecting host: ${bad && bad[0]}`);
     }
 });
+
+test('llms.txt follows llmstxt.org shape, keeps the draft disclaimer, and links only to real pages', () => {
+    for (const rel of ['llms.txt', 'llms-full.txt']) {
+        const txt = files[rel];
+        assert.ok(txt.startsWith('# DeepT'), `${rel}: must start with an H1`);
+        assert.match(txt, /\n> /, `${rel}: needs a blockquote summary`);
+        assert.match(txt, /does not itself issue official or certified translations/, `${rel}: draft disclaimer missing`);
+        for (const [, u] of txt.matchAll(/\]\((https:\/\/www\.deept\.ir[^)]*)\)/g)) {
+            const p = u.replace('https://www.deept.ir', '').split('#')[0];
+            const rel2 = p === '/' ? 'index.html' : p.replace(/^\//, '') + (p.endsWith('/') ? 'index.html' : '');
+            assert.ok(rel2 in files, `${rel}: links to missing ${u}`);
+        }
+    }
+    for (const d of DOCUMENTS) assert.ok(d.en, `${d.slug}: missing English name (en) for llms.txt`);
+});
+
+test('robots.txt: AI crawlers are welcome AND still get the app-route Disallows (one shared group)', () => {
+    const lines = read('robots.txt').split('\n').filter((l) => l && !l.startsWith('#'));
+    let seenRule = false;
+    for (const l of lines) {
+        if (l.startsWith('User-agent') && seenRule) assert.fail(`a second group starts at "${l}": its crawlers would skip the Disallows`);
+        if (l.startsWith('Disallow')) seenRule = true;
+    }
+    for (const bot of ['GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'Bingbot']) {
+        assert.ok(lines.includes(`User-agent: ${bot}`), `${bot} not listed`);
+    }
+});
+
+test('IndexNow: key file is served at the root and every sitemap URL maps back from its file', () => {
+    const { urlForFile, KEY, HOST } = require('../seo/indexnow.cjs');
+    assert.match(KEY, /^[a-f0-9]{32}$/);
+    assert.equal(read(`${KEY}.txt`), KEY, 'key file content must be exactly the key');
+    const fromFiles = Object.keys(files).map(urlForFile).filter(Boolean).sort();
+    const inSitemap = [...files['sitemap.xml'].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+    assert.deepEqual(fromFiles, inSitemap);
+    assert.ok(inSitemap.every((u) => u.startsWith(`https://${HOST}/`)));
+    assert.equal(urlForFile('app.js'), null);
+    assert.equal(urlForFile('sitemap.xml'), null);
+});

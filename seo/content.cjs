@@ -2,6 +2,7 @@
    Content for the static SEO pages. Rendered by seo/build-pages.cjs.
 
    Ground rules (they keep these pages honest and Google-safe):
+   • Each entry's `en` names it in English for llms.txt.
    • Only document types that are `active: true` in app.js's
      DOCUMENT_REGISTRY belong here -- each `variants` entry quotes that
      registry's label. tests/seo-pages.test.cjs fails if a variant label
@@ -16,6 +17,7 @@
 const DOCUMENTS = [
     {
         slug: 'birth-certificate',
+        en: 'Iranian birth certificate (Shenasnameh)',
         name: 'شناسنامه',
         title: 'ترجمه شناسنامه به انگلیسی؛ پیش‌نویس Word برای مترجم رسمی',
         description: 'ترجمه خودکار شناسنامه بالا و زیر ۱۵ سال به انگلیسی با خروجی Word قابل ویرایش، به‌همراه معادل انگلیسی اصطلاحات شناسنامه برای مترجمان رسمی و دارالترجمه‌ها.',
@@ -63,6 +65,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'national-id-card',
+        en: 'Iranian national ID card (Kart-e Melli)',
         name: 'کارت ملی',
         title: 'ترجمه کارت ملی به انگلیسی؛ روی و پشت کارت در یک فایل Word',
         description: 'ترجمه خودکار کارت ملی هوشمند (روی و پشت کارت) به انگلیسی با خروجی Word برای مترجمان رسمی؛ همراه با معادل انگلیسی اصطلاحات کارت ملی.',
@@ -101,6 +104,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'police-certificate',
+        en: 'Police clearance certificate (no criminal record)',
         name: 'گواهی عدم سوءپیشینه',
         title: 'ترجمه گواهی عدم سوءپیشینه به انگلیسی با خروجی Word',
         description: 'ترجمه خودکار گواهی عدم سوءپیشینه (Police Clearance Certificate) به انگلیسی برای مترجمان رسمی؛ خروجی Word و معادل انگلیسی اصطلاحات.',
@@ -139,6 +143,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'transcripts',
+        en: 'Academic transcripts (university and high school)',
         name: 'ریز نمرات',
         title: 'ترجمه ریز نمرات به انگلیسی؛ دانشگاه، علوم پزشکی و دبیرستان',
         description: 'ترجمه خودکار ریز نمرات به انگلیسی: سیستم گلستان، دانشگاه آزاد (قطعی و موقت)، فردوسی مشهد، علوم پزشکی و دبیرستان. خروجی Word و واژه‌نامه اصطلاحات تحصیلی.',
@@ -198,6 +203,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'insurance-records',
+        en: 'Social Security (Tamin Ejtemaei) insurance records',
         name: 'سوابق بیمه تأمین اجتماعی',
         title: 'ترجمه سوابق بیمه تأمین اجتماعی به انگلیسی با خروجی Word',
         description: 'ترجمه خودکار سوابق بیمه تأمین اجتماعی: سوابق کامل، تلفیقی، ریز دستمزد و رسید لیست اینترنتی. خروجی Word برای مترجمان رسمی و پرونده‌های مهاجرت کاری.',
@@ -247,6 +253,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'bank-statement',
+        en: 'Iranian bank statement',
         name: 'گردش حساب بانکی',
         title: 'ترجمه گردش حساب بانکی به انگلیسی؛ همه بانک‌ها، خروجی Word',
         description: 'ترجمه خودکار گردش حساب و صورتحساب بانکی همه بانک‌های ایران به انگلیسی برای مترجمان رسمی؛ جدول تراکنش‌ها در Word با کنترل مانده ردیف‌به‌ردیف.',
@@ -291,6 +298,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'ownership-deed',
+        en: 'Single-sheet property title deed',
         name: 'سند مالکیت تک‌برگ',
         title: 'ترجمه سند مالکیت تک‌برگ به انگلیسی با خروجی Word',
         description: 'ترجمه خودکار سند مالکیت تک‌برگ ملک به انگلیسی برای مترجمان رسمی؛ خروجی Word و معادل انگلیسی اصطلاحات ثبتی مانند پلاک ثبتی، دانگ و حدود اربعه.',
@@ -335,6 +343,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'vehicle-deed',
+        en: 'Vehicle ownership certificate (green card)',
         name: 'سند خودرو (برگ سبز)',
         title: 'ترجمه سند خودرو (برگ سبز) به انگلیسی با خروجی Word',
         description: 'ترجمه خودکار برگ سبز (شناسنامه مالکیت خودرو) به انگلیسی برای مترجمان رسمی؛ خروجی Word و معادل اصطلاحات مانند شماره موتور، شاسی و VIN.',
@@ -378,6 +387,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'notary-deed',
+        en: 'Notarial deeds (power of attorney, consent letters, undertakings)',
         name: 'اسناد دفترخانه',
         title: 'ترجمه اسناد دفترخانه (سند رسمی) به انگلیسی با خروجی Word',
         description: 'ترجمه خودکار اسناد رسمی دفترخانه مانند وکالتنامه، رضایتنامه و تعهدنامه به انگلیسی برای مترجمان رسمی؛ خروجی Word و واژه‌نامه اصطلاحات محضری.',
@@ -419,6 +429,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'gazette-notice',
+        en: 'Official Gazette company notices (establishment and changes)',
         name: 'روزنامه رسمی',
         title: 'ترجمه روزنامه رسمی (آگهی تأسیس و تغییرات) به انگلیسی',
         description: 'ترجمه خودکار آگهی تأسیس و آگهی تغییرات شرکت در روزنامه رسمی به انگلیسی با خروجی Word؛ همراه با معادل اصطلاحات ثبت شرکت‌ها.',
@@ -463,6 +474,7 @@ const DOCUMENTS = [
     },
     {
         slug: 'building-permit',
+        en: 'Municipal building permit',
         name: 'پروانه ساختمان',
         title: 'ترجمه پروانه ساختمان به انگلیسی با خروجی Word',
         description: 'ترجمه خودکار پروانه ساختمانی شهرداری به انگلیسی برای مترجمان رسمی؛ خروجی Word و معادل اصطلاحاتی مانند زیربنا، کاربری و تعداد طبقات.',

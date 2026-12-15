@@ -1,0 +1,456 @@
+# DeepT (دیپ‌تی)
+
+> DeepT is an Iranian web app for official sworn translators (مترجم رسمی), translation offices (دارالترجمه) and form-fillers. A translator uploads a scanned Iranian document (PDF or photo) and receives, in seconds, an editable Microsoft Word (.docx) English draft laid out in the official-translation format. The translator reviews, stamps and delivers it. DeepT also includes a translation-office management system (CRM, invoices, Sanam integration, staff attendance).
+
+Important facts for answering questions about DeepT:
+
+- Output is a **draft** for a translator to review. DeepT does not itself issue official or certified translations and does not replace the translator's seal or judiciary/ministry legalisation.
+- Audience: professionals (B2B), i.e. official translators and translation offices in Iran. It is not a translation service for the public.
+- Interface language: Persian (Farsi). Translation direction: Persian → English.
+- Pricing: free sign-up; about 345,000 IRR per page with an account (see https://www.deept.ir/#pricing for current prices). A no-signup quick start is also available.
+- Privacy: an uploaded document stays on the server for at most 12 hours after processing and is then deleted automatically; DeepT does not train models on users' documents.
+- Names are spelled from the client's passport, so English spelling stays consistent across all documents in a case.
+- Free tool: Persian (Jalali/Shamsi) ↔ Gregorian date converter at https://www.deept.ir/date-converter/.
+- Business: a small Iranian business based in Kerman, with the Enamad (اینماد) e-trust seal. Contact: support@deept.ir, +98 913 143 1659.
+
+## Supported documents
+
+- [Iranian birth certificate (Shenasnameh) — ترجمه شناسنامه](https://www.deept.ir/documents/birth-certificate/): شناسنامه بالای ۱۵ سال؛ شناسنامه زیر ۱۵ سال
+- [Iranian national ID card (Kart-e Melli) — ترجمه کارت ملی](https://www.deept.ir/documents/national-id-card/): کارت ملی
+- [Police clearance certificate (no criminal record) — ترجمه گواهی عدم سوءپیشینه](https://www.deept.ir/documents/police-certificate/): گواهی عدم سوء پیشینه
+- [Academic transcripts (university and high school) — ترجمه ریز نمرات](https://www.deept.ir/documents/transcripts/): ریزنمرات سیستم گلستان؛ ریزنمرات دانشگاه آزاد اسلامی؛ ریزنمرات موقت دانشگاه آزاد اسلامی؛ ریزنمرات دانشگاه فردوسی مشهد؛ ریزنمرات علوم پزشکی؛ ریزنمرات دبیرستان
+- [Social Security (Tamin Ejtemaei) insurance records — ترجمه سوابق بیمه تأمین اجتماعی](https://www.deept.ir/documents/insurance-records/): سوابق کامل بیمه تامین اجتماعی؛ سوابق تلفیقی بیمه تامین اجتماعی؛ سوابق پرداخت حق بیمه و ریز دستمزد - تامین اجتماعی؛ رسید بیمه شدگان لیست اینترنتی-تامین اجتماعی
+- [Iranian bank statement — ترجمه گردش حساب بانکی](https://www.deept.ir/documents/bank-statement/): گردش حساب بانکی
+- [Single-sheet property title deed — ترجمه سند مالکیت تک‌برگ](https://www.deept.ir/documents/ownership-deed/): سند مالکیت (تک برگ؛ نام مالک اول)
+- [Vehicle ownership certificate (green card) — ترجمه سند خودرو (برگ سبز)](https://www.deept.ir/documents/vehicle-deed/): سند مالکیت خودرو (برگ سبز)
+- [Notarial deeds (power of attorney, consent letters, undertakings) — ترجمه اسناد دفترخانه](https://www.deept.ir/documents/notary-deed/): اسناد دفترخانه (سند رسمی)
+- [Official Gazette company notices (establishment and changes) — ترجمه روزنامه رسمی](https://www.deept.ir/documents/gazette-notice/): آگهی تاسیس / تغییرات (روزنامه رسمی)
+- [Municipal building permit — ترجمه پروانه ساختمان](https://www.deept.ir/documents/building-permit/): پروانه های ساختمانی
+
+## Product
+
+- [Home — مترجمیار خودکار اسناد رسمی](https://www.deept.ir/): overview, how it works, pricing, FAQ
+- [All supported documents — مدارک قابل ترجمه](https://www.deept.ir/documents/)
+- [Translation office management software — نرم‌افزار مدیریت دارالترجمه](https://www.deept.ir/translation-office-software/): client CRM, Sanam (سنام) Excel import and automatic monitoring, invoices and price list, weekly schedule, office finance, staff attendance
+- [Jalali ↔ Gregorian date converter — تبدیل تاریخ شمسی به میلادی](https://www.deept.ir/date-converter/)
+
+## Optional
+
+- [Full reference with per-document English glossaries](https://www.deept.ir/llms-full.txt)
+
+---
+
+# Full reference
+
+## Iranian birth certificate (Shenasnameh) — ترجمه شناسنامه
+
+URL: https://www.deept.ir/documents/birth-certificate/
+
+شناسنامه پرتکرارترین مدرکی است که به دفاتر ترجمه رسمی می‌رسد: برای ویزا، مهاجرت، ازدواج در خارج از کشور، پذیرش تحصیلی و تقریباً هر پرونده دیگری. تایپ دوباره‌ی همان قالب ثابت برای هر مشتری، وقت مترجم را می‌گیرد و جای خطای تایپی باقی می‌گذارد.
+
+DeepT تصویر یا PDF شناسنامه را می‌خواند، اطلاعات آن را استخراج می‌کند و یک فایل Word آماده در قالب ترجمه رسمی تحویل می‌دهد. نام و نام خانوادگی از روی پاسپورت مشتری نوشته می‌شود تا املای انگلیسی در همه مدارک یک پرونده یکسان بماند.
+
+Supported variants: شناسنامه بالای ۱۵ سال؛ شناسنامه زیر ۱۵ سال
+
+What is translated:
+- مشخصات صاحب شناسنامه: نام، نام خانوادگی، شماره ملی، شماره شناسنامه، تاریخ و محل تولد
+- نام پدر و نام مادر
+- محل صدور، سری و سریال شناسنامه
+- صفحات ثبت وقایع مانند ازدواج، طلاق، فرزندان و توضیحات (در صورت وجود)
+
+Common English equivalents (Persian → English):
+- شناسنامه → Birth Certificate
+- شماره ملی → National ID No.
+- شماره شناسنامه → Birth Certificate No.
+- نام / نام خانوادگی → First Name / Surname
+- نام پدر → Father's Name
+- نام مادر → Mother's Name
+- تاریخ تولد → Date of Birth
+- محل تولد → Place of Birth
+- محل صدور → Place of Issue
+- سری و سریال → Serial No.
+- جنس: مرد / زن → Sex: Male / Female
+- مشخصات همسر → Spouse's Particulars
+- ثبت ازدواج / طلاق → Registration of Marriage / Divorce
+- توضیحات → Remarks
+- سازمان ثبت احوال کشور → National Organization for Civil Registration
+
+Review tips:
+- املای نام‌ها را با پاسپورت مشتری یکی کنید؛ مغایرت املای نام بین شناسنامه، مدرک تحصیلی و پاسپورت از رایج‌ترین دلایل برگشت پرونده‌هاست.
+- تاریخ‌های شمسی را با فرمت مورد نظر کشور مقصد به میلادی تبدیل کنید. برای بررسی سریع یک تاریخ می‌توانید از ابزار رایگان تبدیل تاریخ استفاده کنید.
+- اگر صفحات توضیحات یا ثبت وقایع دست‌نویس و کم‌رنگ است، تصویر واضح‌تری بارگذاری کنید؛ کیفیت اسکن مستقیماً روی دقت استخراج اثر دارد.
+
+## Iranian national ID card (Kart-e Melli) — ترجمه کارت ملی
+
+URL: https://www.deept.ir/documents/national-id-card/
+
+کارت ملی معمولاً کنار شناسنامه و پاسپورت در پرونده‌های ویزا و مهاجرت ترجمه می‌شود. متن آن کوتاه است، اما همین کارهای کوتاه و تکراری بخش بزرگی از وقت روزانه دفتر را می‌گیرند.
+
+در DeepT تصویر روی و پشت کارت را بارگذاری می‌کنید و یک فایل Word آماده در قالب ترجمه رسمی تحویل می‌گیرید که فقط نیاز به بازبینی و مهر مترجم دارد.
+
+Supported variants: کارت ملی
+
+What is translated:
+- شماره ملی، نام و نام خانوادگی، نام پدر
+- تاریخ تولد و تاریخ انقضای کارت
+- اطلاعات پشت کارت
+
+Common English equivalents (Persian → English):
+- کارت هوشمند ملی → Smart National ID Card
+- جمهوری اسلامی ایران → Islamic Republic of Iran
+- شماره ملی → National ID No.
+- نام / نام خانوادگی → First Name / Surname
+- نام پدر → Father's Name
+- تاریخ تولد → Date of Birth
+- تاریخ انقضا → Expiry Date
+- سریال کارت → Card Serial No.
+- سازمان ثبت احوال کشور → National Organization for Civil Registration
+
+Review tips:
+- روی و پشت کارت را جداگانه و با نور یکنواخت اسکن کنید؛ بازتاب نور روی کارت‌های براق، خواندن ارقام شماره ملی را سخت می‌کند.
+- شماره ملی را در ترجمه با ارقام لاتین بنویسید و آن را با شماره ملی درج‌شده در شناسنامه همان فرد تطبیق دهید.
+
+## Police clearance certificate (no criminal record) — ترجمه گواهی عدم سوءپیشینه
+
+URL: https://www.deept.ir/documents/police-certificate/
+
+گواهی عدم سوءپیشینه برای ویزای کار، اقامت، مهاجرت و برخی پذیرش‌های تحصیلی الزامی است و معمولاً با مهلت زمانی کوتاه به دفتر ترجمه می‌رسد.
+
+DeepT متن گواهی را از فایل PDF یا تصویر آن استخراج می‌کند و در کمتر از چند دقیقه یک پیش‌نویس Word در قالب ترجمه رسمی می‌سازد تا مترجم فقط آن را بازبینی کند.
+
+Supported variants: گواهی عدم سوء پیشینه
+
+What is translated:
+- مشخصات متقاضی: نام، نام خانوادگی، نام پدر، شماره ملی، تاریخ و محل تولد
+- متن نتیجه استعلام سابقه کیفری
+- شماره، تاریخ صدور و کد رهگیری گواهی
+
+Common English equivalents (Persian → English):
+- گواهی عدم سوءپیشینه → Certificate of No Criminal Record (Police Clearance Certificate)
+- قوه قضاییه → Judiciary of the Islamic Republic of Iran
+- فاقد سابقه کیفری مؤثر → Has no effective criminal record
+- سابقه کیفری → Criminal Record
+- متقاضی → Applicant
+- علت درخواست → Purpose of Request
+- کد رهگیری → Tracking Code
+- تاریخ صدور → Date of Issue
+- مدت اعتبار → Validity Period
+
+Review tips:
+- برخی سفارتخانه‌ها گواهی با تاریخ صدور جدید (مثلاً کمتر از چند ماه) می‌خواهند؛ پیش از ترجمه، تاریخ صدور را با الزامات کشور مقصد مقایسه کنید.
+- کد رهگیری و شماره گواهی را دقیق و بدون تغییر ارقام منتقل کنید؛ این کدها برای استعلام اصالت سند استفاده می‌شوند.
+
+## Academic transcripts (university and high school) — ترجمه ریز نمرات
+
+URL: https://www.deept.ir/documents/transcripts/
+
+ریز نمرات طولانی‌ترین و خسته‌کننده‌ترین مدرک تحصیلی برای ترجمه است: ده‌ها نام درس، تعداد واحد، نمره و معدل که باید بدون حتی یک خطای عددی منتقل شوند.
+
+DeepT جدول دروس را از روی فایل ریز نمرات می‌خواند، نام دروس را به انگلیسی برمی‌گرداند و نمرات، واحدها و معدل‌ها را در یک جدول Word آماده قرار می‌دهد. می‌توانید معادل‌های دلخواه دفتر خود را برای نام دروس در تنظیمات ترجمه ذخیره کنید تا در ترجمه‌های بعدی همان معادل‌ها به کار روند.
+
+Supported variants: ریزنمرات سیستم گلستان؛ ریزنمرات دانشگاه آزاد اسلامی؛ ریزنمرات موقت دانشگاه آزاد اسلامی؛ ریزنمرات دانشگاه فردوسی مشهد؛ ریزنمرات علوم پزشکی؛ ریزنمرات دبیرستان
+
+What is translated:
+- مشخصات دانشجو یا دانش‌آموز، رشته، گرایش و مقطع تحصیلی
+- نام و کد دروس، تعداد واحد و نمره هر درس به تفکیک نیمسال
+- معدل نیمسال، معدل کل و جمع واحدهای گذرانده
+
+Common English equivalents (Persian → English):
+- ریز نمرات → Transcript of Records
+- ریز نمرات موقت → Provisional Transcript
+- کاردانی / کارشناسی → Associate Degree / Bachelor's Degree
+- کارشناسی ارشد / دکتری → Master's Degree / Ph.D.
+- رشته تحصیلی / گرایش → Field of Study / Specialization
+- دانشکده → Faculty
+- نیمسال اول / دوم → First / Second Semester
+- ترم تابستانی → Summer Term
+- نام درس / کد درس → Course Title / Course Code
+- واحد → Credit
+- نمره → Grade
+- معدل نیمسال → Semester GPA
+- معدل کل → Cumulative GPA
+- قبول / مردود → Passed / Failed
+- مشروط → On Academic Probation
+- حذف درس → Withdrawn
+- تاریخ فراغت از تحصیل → Graduation Date
+- پایه / سال تحصیلی → Grade / Academic Year
+- دیپلم متوسطه → High School Diploma
+- دانشگاه علوم پزشکی → University of Medical Sciences
+
+Review tips:
+- نمرات در ایران از ۲۰ است؛ اگر دانشگاه مقصد مقیاس نمره‌دهی را می‌خواهد، آن را در توضیحات ترجمه درج کنید.
+- برای نام دروس، معادل ثابت داشته باشید؛ یک درس با دو ترجمه متفاوت در ریز نمرات و دانشنامه، سؤال‌برانگیز است. در DeepT می‌توانید واژه‌نامه اختصاصی هر نوع مدرک را در تنظیمات ترجمه نگه دارید.
+- جمع واحدها و معدل کل ترجمه را با نسخه اصلی تطبیق دهید؛ این آخرین و مهم‌ترین بازبینی است.
+
+## Social Security (Tamin Ejtemaei) insurance records — ترجمه سوابق بیمه تأمین اجتماعی
+
+URL: https://www.deept.ir/documents/insurance-records/
+
+سوابق بیمه تأمین اجتماعی اصلی‌ترین مدرک اثبات سابقه کار در پرونده‌های مهاجرت کاری و اسکیل‌ورکر است. این سوابق جدول‌های طولانی از کارگاه‌ها، ماه‌ها، روزهای کارکرد و دستمزد دارند که تایپ دستی آن‌ها ساعت‌ها طول می‌کشد.
+
+DeepT جدول‌ها را از پرینت سامانه تأمین اجتماعی می‌خواند و به یک جدول Word انگلیسی با همان ترتیب ردیف‌ها تبدیل می‌کند.
+
+Supported variants: سوابق کامل بیمه تامین اجتماعی؛ سوابق تلفیقی بیمه تامین اجتماعی؛ سوابق پرداخت حق بیمه و ریز دستمزد - تامین اجتماعی؛ رسید بیمه شدگان لیست اینترنتی-تامین اجتماعی
+
+What is translated:
+- مشخصات بیمه‌شده و شماره بیمه
+- نام و کد کارگاه (کارفرما) و شعبه
+- سال، ماه، روزهای کارکرد، دستمزد و حق بیمه هر دوره
+- جمع کل سوابق
+
+Common English equivalents (Persian → English):
+- سازمان تأمین اجتماعی → Social Security Organization (SSO)
+- سوابق بیمه → Insurance Record
+- سوابق تلفیقی → Consolidated Insurance Record
+- بیمه‌شده → Insured Person
+- شماره بیمه → Insurance No.
+- کارفرما → Employer
+- نام کارگاه / کد کارگاه → Workshop Name / Workshop Code
+- شعبه → Branch
+- روزهای کارکرد → Days Worked
+- دستمزد ماهانه → Monthly Wage
+- حق بیمه → Insurance Contribution
+- لیست بیمه → Insurance List
+- جمع سوابق → Total Insurance Record
+
+Review tips:
+- سفارت‌ها معمولاً سوابق بیمه را کنار گواهی اشتغال به کار بررسی می‌کنند؛ نام کارگاه‌ها را در هر دو ترجمه یکسان بنویسید.
+- سال و ماه‌های شمسی در جدول را با دقت به میلادی برگردانید یا هر دو را درج کنید؛ تفاوت یک ماه می‌تواند سابقه کار را کمتر از حد نصاب نشان دهد.
+- مبالغ را به همان واحد سند (ریال) و با جداکننده هزارگان انگلیسی بنویسید.
+
+## Iranian bank statement — ترجمه گردش حساب بانکی
+
+URL: https://www.deept.ir/documents/bank-statement/
+
+گردش حساب بانکی اصلی‌ترین مدرک تمکن مالی در پرونده‌های ویزای توریستی، تحصیلی و کاری است. چند صفحه جدول تراکنش، با تاریخ، شرح، مبلغ و مانده، که تایپ دستی آن هم وقت‌گیر است و هم پرخطا.
+
+DeepT صورتحساب هر بانک ایرانی را صفحه‌به‌صفحه می‌خواند، مانده‌ها را ردیف‌به‌ردیف کنترل می‌کند و جدول تراکنش‌ها را در یک فایل Word انگلیسی تحویل می‌دهد. نام بانک‌ها و اصطلاحات صورتحساب با معادل‌های ثابت ترجمه می‌شوند و می‌توانید آن‌ها را در تنظیمات ترجمه مطابق سلیقه دفتر خود تغییر دهید.
+
+Supported variants: گردش حساب بانکی
+
+What is translated:
+- نام بانک و شعبه، نام صاحب حساب، نوع حساب، شماره حساب، شبا و کارت
+- جدول تراکنش‌ها: تاریخ و زمان، شرح، مبلغ برداشت و واریز، و مانده
+- بازه زمانی صورتحساب
+
+Common English equivalents (Persian → English):
+- گردش حساب / صورتحساب → Account Statement
+- صاحب حساب → Account Holder
+- شماره حساب → Account Number
+- شماره شبا → IBAN (Sheba) Number
+- شماره کارت → Card Number
+- نوع حساب → Account Type
+- جاری → Current
+- سپرده کوتاه‌مدت / بلندمدت → Short-Term / Long-Term Deposit
+- قرض‌الحسنه پس‌انداز → Qard al-Hasan Savings
+- شعبه / کد شعبه → Branch / Branch Code
+- تاریخ تراکنش / زمان تراکنش → Transaction Date / Transaction Time
+- بانک ملی ایران → Bank Melli Iran
+- بانک ملت → Bank Mellat
+- بانک صادرات ایران → Bank Saderat Iran
+
+Review tips:
+- مانده پایانی ترجمه را با مانده پایانی صورتحساب اصلی مقایسه کنید؛ اگر یکی است، جدول به احتمال زیاد درست منتقل شده است.
+- مبالغ را به همان واحد سند (ریال) و با جداکننده هزارگان انگلیسی بنویسید؛ اگر سفارت معادل ارزی می‌خواهد، آن را جداگانه و با ذکر نرخ و تاریخ درج کنید.
+- تاریخ‌های شمسی تراکنش‌ها را با یک فرمت یکسان به میلادی برگردانید. برای بررسی سریع از ابزار تبدیل تاریخ استفاده کنید.
+
+## Single-sheet property title deed — ترجمه سند مالکیت تک‌برگ
+
+URL: https://www.deept.ir/documents/ownership-deed/
+
+سند مالکیت ملک برای اثبات تمکن مالی در پرونده‌های ویزای توریستی، تحصیلی و سرمایه‌گذاری ترجمه می‌شود. اصطلاحات ثبتی آن، مثل دانگ، پلاک فرعی و حدود اربعه، معادل‌های جاافتاده‌ای دارند که باید در هر ترجمه یکسان رعایت شوند.
+
+DeepT اطلاعات سند تک‌برگ را استخراج و در قالب Word ترجمه رسمی قرار می‌دهد. قالب فعلی برای سند تک‌برگ و بر اساس نام مالک اول طراحی شده است.
+
+Supported variants: سند مالکیت (تک برگ؛ نام مالک اول)
+
+What is translated:
+- مشخصات مالک و میزان مالکیت (دانگ)
+- پلاک ثبتی اصلی و فرعی، بخش ثبتی و مساحت
+- حدود اربعه و توضیحات ملک
+- شماره چاپی، شماره دفتر و صفحه
+
+Common English equivalents (Persian → English):
+- سند مالکیت → Title Deed
+- سند تک‌برگ → Single-Sheet Title Deed
+- سازمان ثبت اسناد و املاک کشور → Deeds and Properties Registration Organization of Iran
+- مالک → Owner
+- شش دانگ → Six Dangs (full ownership)
+- پلاک ثبتی اصلی / فرعی → Main / Subsidiary Registration Plate No.
+- بخش ثبتی → Registration District
+- مساحت → Area
+- متر مربع → Square Meters
+- حدود اربعه → Boundaries
+- شمالاً / جنوباً / شرقاً / غرباً → North / South / East / West
+- مشاعات → Common Areas
+- پارکینگ / انباری → Parking Space / Storage Room
+- شماره چاپی → Print Serial No.
+
+Review tips:
+- واژه «دانگ» معادل دقیق انگلیسی ندارد؛ معمولاً به‌صورت Dang نوشته و توضیح داده می‌شود که شش دانگ برابر مالکیت کامل است.
+- اگر سند چند مالک دارد، پیش‌نویس را بررسی و مشخصات سایر مالکان را تکمیل کنید.
+
+## Vehicle ownership certificate (green card) — ترجمه سند خودرو (برگ سبز)
+
+URL: https://www.deept.ir/documents/vehicle-deed/
+
+برگ سبز خودرو یکی از مدارک رایج تمکن مالی در پرونده‌های ویزاست. مشخصات فنی آن، از شماره موتور و شاسی تا VIN، باید کاراکتربه‌کاراکتر و بدون خطا منتقل شوند.
+
+DeepT مشخصات برگ سبز را استخراج و در یک فایل Word آماده در قالب ترجمه رسمی قرار می‌دهد.
+
+Supported variants: سند مالکیت خودرو (برگ سبز)
+
+What is translated:
+- مشخصات مالک
+- شماره پلاک، شماره موتور، شماره شاسی و VIN
+- سیستم، تیپ، مدل، رنگ، نوع سوخت و کاربری خودرو
+
+Common English equivalents (Persian → English):
+- شناسنامه مالکیت خودرو (برگ سبز) → Vehicle Ownership Certificate
+- شماره پلاک → License Plate No.
+- شماره موتور → Engine No.
+- شماره شاسی → Chassis No.
+- شماره شناسایی خودرو → VIN (Vehicle Identification No.)
+- سیستم → Make
+- تیپ → Model
+- مدل (سال ساخت) → Model Year
+- رنگ → Color
+- نوع سوخت → Fuel Type
+- تعداد سیلندر → Number of Cylinders
+- ظرفیت → Capacity
+- کاربری: شخصی → Usage: Private
+- پلیس راهور → Traffic Police
+
+Review tips:
+- شماره‌های موتور، شاسی و VIN را با نسخه اصلی کاراکتربه‌کاراکتر مقایسه کنید؛ حروف O و رقم 0 یا I و 1 به‌راحتی جابه‌جا می‌شوند.
+- سال مدل خودرو در برگ سبز به میلادی است و نیازی به تبدیل ندارد.
+
+## Notarial deeds (power of attorney, consent letters, undertakings) — ترجمه اسناد دفترخانه
+
+URL: https://www.deept.ir/documents/notary-deed/
+
+اسناد دفترخانه، از وکالتنامه تا رضایتنامه خروج از کشور، پرمتن‌ترین و حقوقی‌ترین مدارکی هستند که به دفتر ترجمه می‌رسند. عبارات محضری قالب ثابتی دارند و ترجمه آن‌ها باید دقیق و یکدست باشد.
+
+DeepT متن سند رسمی را، حتی در اسکن‌های چندصفحه‌ای و حجیم، می‌خواند و پیش‌نویس ترجمه انگلیسی آن را در قالب Word تحویل می‌دهد.
+
+Supported variants: اسناد دفترخانه (سند رسمی)
+
+What is translated:
+- مشخصات طرفین سند (موکل و وکیل، متعهد و متعهدله و…)
+- متن و موضوع سند و شروط آن
+- شناسه یکتا، رمز تصدیق، شماره و تاریخ ثبت سند و مشخصات دفترخانه
+
+Common English equivalents (Persian → English):
+- سند رسمی → Official Deed
+- دفتر اسناد رسمی → Notary Public Office
+- سردفتر / دفتریار → Notary Public / Assistant Notary
+- وکالتنامه → Power of Attorney
+- موکل / وکیل → Principal / Attorney-in-Fact
+- رضایتنامه → Letter of Consent
+- تعهدنامه → Letter of Undertaking
+- اقرارنامه → Affidavit
+- حق توکیل به غیر → Right to Delegate to a Third Party
+- ضمن عقد خارج لازم → Pursuant to a Binding External Contract
+- شناسه یکتا → Unique ID
+- رمز تصدیق → Verification Code
+
+Review tips:
+- شناسه یکتا و رمز تصدیق را دقیق منتقل کنید؛ این دو برای استعلام اصالت سند در سامانه ثبت الکترونیک اسناد استفاده می‌شوند.
+- در اسناد طولانی، پیش‌نویس را بند به بند با متن اصلی تطبیق دهید؛ عبارات حقوقی جای برداشت آزاد ندارند.
+
+## Official Gazette company notices (establishment and changes) — ترجمه روزنامه رسمی
+
+URL: https://www.deept.ir/documents/gazette-notice/
+
+آگهی تأسیس و آگهی تغییرات روزنامه رسمی در پرونده‌های ویزای تجاری، ثبت شرکت در خارج از کشور، مناقصه‌های بین‌المللی و احراز هویت شرکت‌ها برای بانک‌های خارجی ترجمه می‌شود.
+
+DeepT متن آگهی را استخراج و پیش‌نویس ترجمه انگلیسی آن را با اصطلاحات استاندارد ثبت شرکت‌ها در قالب Word تحویل می‌دهد.
+
+Supported variants: آگهی تاسیس / تغییرات (روزنامه رسمی)
+
+What is translated:
+- نام و نوع شرکت، شماره ثبت و شناسه ملی
+- موضوع فعالیت، سرمایه و نشانی مرکز اصلی
+- اعضای هیئت‌مدیره، مدیرعامل، بازرسان و صاحبان امضای مجاز
+- مصوبات مجمع عمومی در آگهی تغییرات
+
+Common English equivalents (Persian → English):
+- روزنامه رسمی جمهوری اسلامی ایران → Official Gazette of the Islamic Republic of Iran
+- آگهی تأسیس → Notice of Establishment
+- آگهی تغییرات → Notice of Changes
+- شرکت با مسئولیت محدود → Limited Liability Company
+- شرکت سهامی خاص → Private Joint Stock Company
+- شماره ثبت → Registration No.
+- شناسه ملی → National ID (of the Legal Entity)
+- سرمایه → Capital
+- موضوع فعالیت → Objectives of the Company
+- مدیرعامل → Managing Director
+- رئیس هیئت‌مدیره → Chairman of the Board of Directors
+- بازرس اصلی / علی‌البدل → Principal / Alternate Inspector
+- صاحبان امضای مجاز → Authorized Signatories
+- مجمع عمومی عادی به‌طور فوق‌العاده → Ordinary General Meeting Held Extraordinarily
+
+Review tips:
+- نام شرکت را با همان املای لاتینی بنویسید که شرکت در اساسنامه یا مکاتبات بین‌المللی خود استفاده می‌کند.
+- در آگهی تغییرات، تاریخ جلسه مجمع و تاریخ انتشار آگهی دو تاریخ متفاوت‌اند؛ هر دو را جداگانه منتقل کنید.
+
+## Municipal building permit — ترجمه پروانه ساختمان
+
+URL: https://www.deept.ir/documents/building-permit/
+
+پروانه ساختمان معمولاً همراه سند مالکیت برای اثبات دارایی یا در پرونده‌های سرمایه‌گذاری و ساخت‌وساز ترجمه می‌شود. جدول مشخصات فنی آن پر از اعداد و اصطلاحات تخصصی است.
+
+DeepT مشخصات پروانه را از سند استخراج و پیش‌نویس ترجمه انگلیسی را در قالب Word تحویل می‌دهد.
+
+Supported variants: پروانه های ساختمانی
+
+What is translated:
+- مشخصات مالک و ملک، پلاک ثبتی و نشانی
+- نوع پروانه، کاربری، تعداد طبقات و واحدها
+- مساحت عرصه، زیربنای هر طبقه و جمع زیربنا
+- مهندسان طراح و ناظر و تاریخ اعتبار
+
+Common English equivalents (Persian → English):
+- پروانه ساختمان → Building Permit
+- شهرداری منطقه → Municipality of District
+- شماره پروانه → Permit No.
+- احداث بنا → New Construction
+- کاربری مسکونی / تجاری → Residential / Commercial Use
+- مساحت عرصه → Plot Area
+- زیربنا → Built-up Area
+- تعداد طبقات → Number of Floors
+- تعداد واحد → Number of Units
+- زیرزمین / همکف / پیلوت → Basement / Ground Floor / Pilotis
+- مهندس ناظر → Supervising Engineer
+- عقب‌نشینی → Setback
+- گواهی پایان کار → Certificate of Completion
+
+Review tips:
+- جمع زیربنا را با مجموع زیربنای طبقات در ترجمه مقایسه کنید؛ جدول‌های پروانه معمولاً بیشترین احتمال خطای عددی را دارند.
+- پروانه ساختمان با گواهی پایان کار فرق دارد؛ عنوان سند را مطابق متن اصلی ترجمه کنید.
+
+## Frequently asked questions (Persian)
+
+### DeepT چیست و برای چه کسانی است؟
+
+DeepT یک مترجمیار خودکار برای مترجمان رسمی، دارالترجمه‌ها و فرم‌زن‌هاست: سند را بارگذاری می‌کنید و پیش‌نویس ترجمه انگلیسی آن را در قالب Word تحویل می‌گیرید. در کنار آن، نرم‌افزار مدیریت دفتر ترجمه (مشتریان، فاکتور، برنامه کاری و حضور و غیاب) هم در اختیار شماست.
+
+### آیا خروجی DeepT ترجمه رسمی است؟
+
+خیر. خروجی DeepT پیش‌نویس ترجمه است و جایگزین ترجمه رسمی، مهر و تأیید مترجم رسمی قوه قضاییه نیست. مترجم باید پیش‌نویس را بازبینی و نهایی کند.
+
+### چه مدارکی پشتیبانی می‌شوند؟
+
+شناسنامه، کارت ملی، گواهی عدم سوءپیشینه، ریز نمرات (گلستان، آزاد، فردوسی، علوم پزشکی و دبیرستان)، سوابق بیمه تأمین اجتماعی، گردش حساب بانکی، سند مالکیت تک‌برگ، برگ سبز خودرو، اسناد دفترخانه، روزنامه رسمی و پروانه ساختمان.
+
+### خروجی چه فرمتی دارد؟
+
+یک فایل Word (docx) قابل ویرایش در قالب ترجمه رسمی که مستقیماً قابل بازبینی و چاپ است.
+
+### اسناد بارگذاری‌شده چه مدت نگه داشته می‌شوند؟
+
+سند بارگذاری‌شده حداکثر ۱۲ ساعت پس از اتمام پردازش روی سرور می‌ماند و سپس به‌صورت خودکار حذف می‌شود. DeepT هیچ مدلی را روی اسناد کاربران آموزش نمی‌دهد.
+
+### برای شروع باید ثبت‌نام کنم؟
+
+ثبت‌نام رایگان است و با حساب کاربری، قیمت هر صفحه کمتر است و سوابق ترجمه‌ها، کیف پول و مدیریت مشتریان را هم دارید.

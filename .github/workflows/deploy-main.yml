@@ -28,3 +28,25 @@ jobs:
           debug: true
           script: |
             /var/www/deept/deploy-front-main.sh
+  # Tell Bing (ChatGPT search, Copilot), Yandex etc. which public pages this
+  # push changed, so they recrawl now instead of in weeks. See
+  # seo/indexnow.cjs. Runs only after a successful deploy (the pages are
+  # live by then) and can never fail the deploy.
+  indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Notify search engines (IndexNow)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "No previous commit to diff against; skipping."
+            exit 0
+          fi
+          git diff --name-only "$BEFORE" "$GITHUB_SHA" | xargs -r node seo/indexnow.cjs
