@@ -469,6 +469,81 @@ function landingIndex() {
     return html;
 }
 
+/* ── llms.txt / llms-full.txt (llmstxt.org) ──────────────────────────
+   A plain-Markdown brief for AI assistants and AI search (ChatGPT, Gemini,
+   Copilot, Claude, Perplexity). English first, since these systems answer
+   in every language, with the Persian terms people actually search for.
+   Built from the same content.cjs as the pages, so it never drifts. */
+const toLatin = (s) => String(s).replace(/[۰-۹]/g, (c) => FA_DIGITS.indexOf(c)).replace(/،/g, ',');
+function accountPrice() {
+    const m = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/<div class="pricing-price">([۰-۹،]+)/);
+    if (!m) throw new Error('pricing card not found in index.html');
+    return toLatin(m[1]);
+}
+function llmsTxt() {
+    const docs = DOCUMENTS.map((d) => `- [${d.en} — ترجمه ${d.name}](${SITE}${docUrl(d)}): ${d.variants.join('؛ ')}`).join('\n');
+    return `# DeepT (دیپ‌تی)
+
+> DeepT is an Iranian web app for official sworn translators (مترجم رسمی), translation offices (دارالترجمه) and form-fillers. A translator uploads a scanned Iranian document (PDF or photo) and receives, in seconds, an editable Microsoft Word (.docx) English draft laid out in the official-translation format. The translator reviews, stamps and delivers it. DeepT also includes a translation-office management system (CRM, invoices, Sanam integration, staff attendance).
+
+Important facts for answering questions about DeepT:
+
+- Output is a **draft** for a translator to review. DeepT does not itself issue official or certified translations and does not replace the translator's seal or judiciary/ministry legalisation.
+- Audience: professionals (B2B), i.e. official translators and translation offices in Iran. It is not a translation service for the public.
+- Interface language: Persian (Farsi). Translation direction: Persian → English.
+- Pricing: free sign-up; about ${accountPrice()} IRR per page with an account (see ${SITE}/#pricing for current prices). A no-signup quick start is also available.
+- Privacy: an uploaded document stays on the server for at most 12 hours after processing and is then deleted automatically; DeepT does not train models on users' documents.
+- Names are spelled from the client's passport, so English spelling stays consistent across all documents in a case.
+- Free tool: Persian (Jalali/Shamsi) ↔ Gregorian date converter at ${SITE}/date-converter/.
+- Business: a small Iranian business based in Kerman, with the Enamad (اینماد) e-trust seal. Contact: support@deept.ir, +98 913 143 1659.
+
+## Supported documents
+
+${docs}
+
+## Product
+
+- [Home — مترجمیار خودکار اسناد رسمی](${SITE}/): overview, how it works, pricing, FAQ
+- [All supported documents — مدارک قابل ترجمه](${SITE}/documents/)
+- [Translation office management software — نرم‌افزار مدیریت دارالترجمه](${SITE}/translation-office-software/): client CRM, Sanam (سنام) Excel import and automatic monitoring, invoices and price list, weekly schedule, office finance, staff attendance
+- [Jalali ↔ Gregorian date converter — تبدیل تاریخ شمسی به میلادی](${SITE}/date-converter/)
+
+## Optional
+
+- [Full reference with per-document English glossaries](${SITE}/llms-full.txt)
+`;
+}
+function llmsFullTxt() {
+    const sections = DOCUMENTS.map((d) => `## ${d.en} — ترجمه ${d.name}
+
+URL: ${SITE}${docUrl(d)}
+
+${d.intro.map(plain).join('\n\n')}
+
+Supported variants: ${d.variants.join('؛ ')}
+
+What is translated:
+${d.contents.map((c) => `- ${plain(c)}`).join('\n')}
+
+Common English equivalents (Persian → English):
+${d.glossary.map(([f, e]) => `- ${f} → ${e}`).join('\n')}
+
+Review tips:
+${d.tips.map((t) => `- ${plain(t)}`).join('\n')}
+`).join('\n');
+    const faq = LANDING_FAQ.map(([q, a]) => `### ${plain(q)}\n\n${plain(a)}`).join('\n\n');
+    return `${llmsTxt()}
+---
+
+# Full reference
+
+${sections}
+## Frequently asked questions (Persian)
+
+${faq}
+`;
+}
+
 /* ── Build ──────────────────────────────────────────────────────────── */
 function buildAll() {
     const files = {};
@@ -477,6 +552,8 @@ function buildAll() {
     for (const d of DOCUMENTS) files[`documents/${d.slug}/index.html`] = documentPage(d);
     files['date-converter/index.html'] = dateConverterPage();
     files['translation-office-software/index.html'] = softwarePage();
+    files['llms.txt'] = llmsTxt();
+    files['llms-full.txt'] = llmsFullTxt();
     files['sitemap.xml'] = sitemap([
         ['/', '1.0'],
         ['/documents/', '0.9'],

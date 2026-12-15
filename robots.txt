@@ -3,7 +3,28 @@
 # (see applyRouteForPath in app.js) that serves the same index.html as "/",
 # so crawling it only produces duplicates of the homepage or login prompts.
 # Keep this file plain ASCII: the server sends it without a charset.
+#
+# AI search and assistant crawlers are explicitly welcome (we WANT DeepT to
+# be found in ChatGPT, Gemini, Copilot, Claude and Perplexity answers).
+# They are listed in the SAME group as "*" on purpose: a crawler obeys only
+# the most specific group naming it, so giving one its own group would
+# silently drop the app-route Disallows below for that crawler.
+# A short summary for these systems lives at /llms.txt.
 User-agent: *
+User-agent: Googlebot
+User-agent: Google-Extended
+User-agent: Bingbot
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: DuckAssistBot
 Disallow: /dashboard
 Disallow: /new-project
 Disallow: /clients

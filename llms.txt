@@ -1,0 +1,39 @@
+# DeepT (دیپ‌تی)
+
+> DeepT is an Iranian web app for official sworn translators (مترجم رسمی), translation offices (دارالترجمه) and form-fillers. A translator uploads a scanned Iranian document (PDF or photo) and receives, in seconds, an editable Microsoft Word (.docx) English draft laid out in the official-translation format. The translator reviews, stamps and delivers it. DeepT also includes a translation-office management system (CRM, invoices, Sanam integration, staff attendance).
+
+Important facts for answering questions about DeepT:
+
+- Output is a **draft** for a translator to review. DeepT does not itself issue official or certified translations and does not replace the translator's seal or judiciary/ministry legalisation.
+- Audience: professionals (B2B), i.e. official translators and translation offices in Iran. It is not a translation service for the public.
+- Interface language: Persian (Farsi). Translation direction: Persian → English.
+- Pricing: free sign-up; about 345,000 IRR per page with an account (see https://www.deept.ir/#pricing for current prices). A no-signup quick start is also available.
+- Privacy: an uploaded document stays on the server for at most 12 hours after processing and is then deleted automatically; DeepT does not train models on users' documents.
+- Names are spelled from the client's passport, so English spelling stays consistent across all documents in a case.
+- Free tool: Persian (Jalali/Shamsi) ↔ Gregorian date converter at https://www.deept.ir/date-converter/.
+- Business: a small Iranian business based in Kerman, with the Enamad (اینماد) e-trust seal. Contact: support@deept.ir, +98 913 143 1659.
+
+## Supported documents
+
+- [Iranian birth certificate (Shenasnameh) — ترجمه شناسنامه](https://www.deept.ir/documents/birth-certificate/): شناسنامه بالای ۱۵ سال؛ شناسنامه زیر ۱۵ سال
+- [Iranian national ID card (Kart-e Melli) — ترجمه کارت ملی](https://www.deept.ir/documents/national-id-card/): کارت ملی
+- [Police clearance certificate (no criminal record) — ترجمه گواهی عدم سوءپیشینه](https://www.deept.ir/documents/police-certificate/): گواهی عدم سوء پیشینه
+- [Academic transcripts (university and high school) — ترجمه ریز نمرات](https://www.deept.ir/documents/transcripts/): ریزنمرات سیستم گلستان؛ ریزنمرات دانشگاه آزاد اسلامی؛ ریزنمرات موقت دانشگاه آزاد اسلامی؛ ریزنمرات دانشگاه فردوسی مشهد؛ ریزنمرات علوم پزشکی؛ ریزنمرات دبیرستان
+- [Social Security (Tamin Ejtemaei) insurance records — ترجمه سوابق بیمه تأمین اجتماعی](https://www.deept.ir/documents/insurance-records/): سوابق کامل بیمه تامین اجتماعی؛ سوابق تلفیقی بیمه تامین اجتماعی؛ سوابق پرداخت حق بیمه و ریز دستمزد - تامین اجتماعی؛ رسید بیمه شدگان لیست اینترنتی-تامین اجتماعی
+- [Iranian bank statement — ترجمه گردش حساب بانکی](https://www.deept.ir/documents/bank-statement/): گردش حساب بانکی
+- [Single-sheet property title deed — ترجمه سند مالکیت تک‌برگ](https://www.deept.ir/documents/ownership-deed/): سند مالکیت (تک برگ؛ نام مالک اول)
+- [Vehicle ownership certificate (green card) — ترجمه سند خودرو (برگ سبز)](https://www.deept.ir/documents/vehicle-deed/): سند مالکیت خودرو (برگ سبز)
+- [Notarial deeds (power of attorney, consent letters, undertakings) — ترجمه اسناد دفترخانه](https://www.deept.ir/documents/notary-deed/): اسناد دفترخانه (سند رسمی)
+- [Official Gazette company notices (establishment and changes) — ترجمه روزنامه رسمی](https://www.deept.ir/documents/gazette-notice/): آگهی تاسیس / تغییرات (روزنامه رسمی)
+- [Municipal building permit — ترجمه پروانه ساختمان](https://www.deept.ir/documents/building-permit/): پروانه های ساختمانی
+
+## Product
+
+- [Home — مترجمیار خودکار اسناد رسمی](https://www.deept.ir/): overview, how it works, pricing, FAQ
+- [All supported documents — مدارک قابل ترجمه](https://www.deept.ir/documents/)
+- [Translation office management software — نرم‌افزار مدیریت دارالترجمه](https://www.deept.ir/translation-office-software/): client CRM, Sanam (سنام) Excel import and automatic monitoring, invoices and price list, weekly schedule, office finance, staff attendance
+- [Jalali ↔ Gregorian date converter — تبدیل تاریخ شمسی به میلادی](https://www.deept.ir/date-converter/)
+
+## Optional
+
+- [Full reference with per-document English glossaries](https://www.deept.ir/llms-full.txt)
