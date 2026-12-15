@@ -10,22 +10,24 @@
      (/dashboard, /clients/…, /terms, …) serves this same file, so without
      this each would look like a duplicate of the homepage. App routes are
      also Disallowed in robots.txt. The backup mirror (backup.deept.ir) gets
-     this file verbatim, so the canonical also points its copy back here. -->
-<link rel="canonical" href="https://deept.ir/">
+     this file verbatim, so the canonical also points its copy back here.
+     www is canonical because the server 301-redirects deept.ir -> www;
+     a canonical naming the redirecting host sends Google in a circle. -->
+<link rel="canonical" href="https://www.deept.ir/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:site_name" content="DeepT">
 <meta property="og:title" content="DeepT | ترجمه خودکار اسناد رسمی با خروجی Word">
 <meta property="og:description" content="مترجمیار خودکار اسناد برای مترجمان رسمی، دارالترجمه‌ها و فرم‌زن‌ها: بارگذاری سند، دریافت پیش‌نویس ترجمه انگلیسی در قالب Word در چند ثانیه.">
-<meta property="og:url" content="https://deept.ir/">
-<meta property="og:image" content="https://deept.ir/assets/logo.png">
+<meta property="og:url" content="https://www.deept.ir/">
+<meta property="og:image" content="https://www.deept.ir/assets/logo.png">
 <meta property="og:image:width" content="1080">
 <meta property="og:image:height" content="1080">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="DeepT | ترجمه خودکار اسناد رسمی با خروجی Word">
 <meta name="twitter:description" content="مترجمیار خودکار اسناد برای مترجمان رسمی و دارالترجمه‌ها؛ خروجی Word در چند ثانیه.">
-<meta name="twitter:image" content="https://deept.ir/assets/logo.png">
+<meta name="twitter:image" content="https://www.deept.ir/assets/logo.png">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,11 +48,11 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://deept.ir/#organization",
+      "@id": "https://www.deept.ir/#organization",
       "name": "DeepT",
       "alternateName": "دیپ‌تی",
-      "url": "https://deept.ir/",
-      "logo": "https://deept.ir/assets/logo.png",
+      "url": "https://www.deept.ir/",
+      "logo": "https://www.deept.ir/assets/logo.png",
       "email": "support@deept.ir",
       "telephone": "+98-913-143-1659",
       "address": {
@@ -63,21 +65,21 @@
     },
     {
       "@type": "WebSite",
-      "@id": "https://deept.ir/#website",
-      "url": "https://deept.ir/",
+      "@id": "https://www.deept.ir/#website",
+      "url": "https://www.deept.ir/",
       "name": "DeepT",
       "inLanguage": "fa",
-      "publisher": { "@id": "https://deept.ir/#organization" }
+      "publisher": { "@id": "https://www.deept.ir/#organization" }
     },
     {
       "@type": "SoftwareApplication",
       "name": "DeepT — مترجمیار خودکار اسناد",
-      "url": "https://deept.ir/",
+      "url": "https://www.deept.ir/",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
       "inLanguage": "fa",
       "description": "ترجمه خودکار اسناد رسمی به انگلیسی با خروجی Word برای مترجمان رسمی و دارالترجمه‌ها، به‌همراه نرم‌افزار مدیریت دفتر ترجمه.",
-      "publisher": { "@id": "https://deept.ir/#organization" },
+      "publisher": { "@id": "https://www.deept.ir/#organization" },
       "offers": {
         "@type": "Offer",
         "price": "345000",

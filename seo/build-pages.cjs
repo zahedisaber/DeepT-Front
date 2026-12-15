@@ -19,10 +19,12 @@ const path = require('node:path');
 const { DOCUMENTS, LANDING_FAQ } = require('./content.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const SITE = 'https://deept.ir';
+// The server 301-redirects deept.ir -> www.deept.ir, so www is canonical.
+// Canonicals, sitemap and JSON-LD must name the URL that answers 200.
+const SITE = 'https://www.deept.ir';
 const BRAND = 'DeepT';
 // Bump when page content changes meaningfully (sitemap <lastmod>).
-const LASTMOD = '2026-12-14';
+const LASTMOD = '2026-12-15';
 // Bump to bust browser caches of pages.css / pages.js.
 const ASSET_VERSION = '2';
 
