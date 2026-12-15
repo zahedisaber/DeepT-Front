@@ -24,7 +24,7 @@ const BRAND = 'DeepT';
 // Bump when page content changes meaningfully (sitemap <lastmod>).
 const LASTMOD = '2026-12-14';
 // Bump to bust browser caches of pages.css / pages.js.
-const ASSET_VERSION = '1';
+const ASSET_VERSION = '2';
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const fa = (s) => String(s).replace(/\d/g, (c) => FA_DIGITS[c]);
