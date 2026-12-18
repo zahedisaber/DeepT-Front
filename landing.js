@@ -1,23 +1,12 @@
 (() => {
     const landing = document.getElementById('landingPage');
-    const menuButton = landing.querySelector('.menu-toggle');
-    const menu = landing.querySelector('.site-links');
-
-    function setMenu(open) {
-        menuButton.setAttribute('aria-expanded', String(open));
-        menu.classList.toggle('expanded', open);
+    const seal = landing.querySelector('.enamad-seal img');
+    function showSealLink() {
+        seal.hidden = true;
+        seal.previousElementSibling.hidden = false;
     }
-
-    menuButton.addEventListener('click', () => setMenu(!menu.classList.contains('expanded')));
-    document.addEventListener('click', event => {
-        if (!menuButton.contains(event.target)) setMenu(false);
-    });
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && menu.classList.contains('expanded')) {
-            setMenu(false);
-            menuButton.focus();
-        }
-    });
+    seal.addEventListener('error', showSealLink);
+    if (seal.complete && !seal.naturalWidth) showSealLink();
 
     // Draw the two bundles of light once at display resolution. Only the
     // enclosing layer moves, so the homepage needs no animation loop.

@@ -1,5 +1,5 @@
 /* Public site only. Workspace and authentication keep their original palette. */
-#landingPage :is(header, .hero, #how, #tool, footer) {
+#landingPage :is(header, .hero, #how, #documents, #tool, #faq, footer) {
     --bg: #060915;
     --bg2: #0c1224;
     --surface: #0d1427;
@@ -15,7 +15,7 @@
     color: var(--text);
     background: var(--bg);
 }
-[data-theme="light"] #landingPage :is(header, .hero, #how, #tool, footer) {
+[data-theme="light"] #landingPage :is(header, .hero, #how, #documents, #tool, #faq, footer) {
     --bg: #f8faff;
     --bg2: #eef4ff;
     --surface: white;
@@ -30,7 +30,7 @@
     --highlight: linear-gradient(105deg, #00629e, #2552c8, #6c41cf);
 }
 #landingPage > header {
-    height: 76px;
+    height: var(--site-header-height);
     padding-inline: max(5%, (100% - 1240px)/2);
     background: color-mix(in srgb, var(--bg) 85%, transparent);
     border-color: var(--line);
@@ -78,11 +78,11 @@
     stroke-linejoin: round;
 }
 .mode-switch { padding: .45rem; }
-.mode-switch .moon, [data-theme="light"] .mode-switch .sun, .menu-toggle { display: none; }
+.mode-switch .moon, [data-theme="light"] .mode-switch .sun { display: none; }
 [data-theme="light"] .mode-switch .moon { display: block; }
 #landingPage .hero {
     min-height: min(96svh, 990px);
-    padding: 76px 0 clamp(4rem, 8vh, 7rem);
+    padding: var(--site-header-height) 0 clamp(4rem, 8vh, 7rem);
     overflow: hidden;
     background: radial-gradient(ellipse 52% 56% at 50% 27%, var(--glow), transparent), var(--bg);
 }
@@ -155,14 +155,14 @@
     box-shadow: 0 5px 26px var(--glow);
 }
 #landingPage .hero-cta button:hover { box-shadow: 0 6px 38px #5386ff66; }
-#landingPage .section { scroll-margin-top: 72px; }
-#landingPage :is(#how, #tool) {
+#landingPage .section { scroll-margin-top: var(--site-header-height); }
+#landingPage :is(#how, #documents, #tool, #faq) {
     padding-block: 4.25rem;
     max-width: 1130px;
     box-shadow: 0 0 0 100vmax var(--bg);
     clip-path: inset(0 -100vmax);
 }
-#landingPage :is(#how, #tool) .section-title { font-size: clamp(1.65rem, 3vw, 2.5rem); }
+#landingPage :is(#how, #documents, #tool, #faq) .section-title { font-size: clamp(1.65rem, 3vw, 2.5rem); }
 #landingPage #tool .section-sub, #landingPage .step-card p { font-size: 1rem; line-height: 1.9; }
 #landingPage .steps { gap: 0; margin-top: 2.5rem; }
 #landingPage .step-card {
@@ -186,33 +186,83 @@
 #landingPage :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 @media (max-width: 900px) {
-    .menu-toggle { display: block; }
-    .site-links { display: none; }
-    .site-links.expanded {
-        position: absolute;
-        inset: 100% 0 auto;
-        background: var(--bg2);
-        border-bottom: 1px solid var(--line);
-        display: grid;
-        padding: 1.25rem 6%;
-        gap: 1rem;
-    }
     #landingPage .steps { grid-template-columns: 1fr; }
     #landingPage .step-card { padding: 1.5rem 0; }
     #landingPage .step-card + .step-card { border-inline-start: none; border-top: 1px solid var(--line); }
 }
 @media (max-width: 640px) {
-    #landingPage > header { height: 64px; padding-inline: 1rem; }
+    #landingPage > header { padding-inline: 1rem; }
     #landingPage .header-wordmark { font-size: 1.25rem; gap: .25rem; }
     #landingPage .header-nav { gap: .9rem; }
-    #landingPage .header-nav .join { display: none; }
-    #landingPage .hero { padding: 64px 0 3rem; min-height: 85svh; }
+    #landingPage header .join { padding: .4rem .7rem; }
+    #landingPage .hero { padding-bottom: 3rem; min-height: 85svh; }
     .light-field { height: clamp(205px, 32svh, 285px); }
     .light-field img { width: 266px; }
     #landingPage .hero h1 { font-size: 6.95vw; line-height: 1.6; }
     #landingPage .hero-sub { margin: 0 1.45rem 1.6rem; }
     #landingPage .hero-cta { gap: .55rem; }
 
-    #landingPage :is(#how, #tool) { padding: 2.6rem 1rem; }
+    #landingPage :is(#how, #documents, #tool, #faq) { padding: 2.6rem 1rem; }
     #landingPage .tool-box { padding: 1.4rem; }
+}
+
+#landingPage { --site-header-height: 76px; }
+.site-links a { white-space: nowrap; padding-block: .45rem; }
+.landing-docs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+    gap: 1rem;
+}
+.landing-docs .link-card, .landing-faq details {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 1rem;
+    padding: 1.15rem 1.25rem;
+}
+.landing-docs .link-card { text-decoration: none; }
+.landing-docs .link-card:hover { border-color: var(--accent); background: var(--surface2); }
+.landing-docs strong { display: block; color: var(--text); }
+.landing-docs span, .landing-faq p {
+    display: block;
+    color: var(--muted);
+    margin-top: .5rem;
+    line-height: 1.9;
+    font-size: .94rem;
+    text-align: right;
+}
+.landing-faq { max-width: 800px; margin: 2rem auto 0; }
+.landing-faq details { margin-bottom: .65rem; }
+.landing-faq summary { font-weight: 700; cursor: pointer; }
+.landing-faq summary::marker { color: var(--accent); }
+#landingPage .footer-contact {
+    flex: 1 1 30rem;
+    display: grid;
+    justify-items: center;
+    gap: .85rem;
+    min-width: 0;
+}
+#landingPage .footer-links { flex-wrap: wrap; justify-content: center; gap: .55rem 1.35rem; }
+#landingPage .footer-links a { font-size: .9rem; }
+#landingPage .footer-links a:hover { color: var(--accent); }
+.footer-address { max-width: 42rem; color: var(--muted); font-size: .85rem; text-align: center; }
+.enamad-seal { font-size: .875rem; color: var(--accent); }
+.enamad-seal img { height: 60px; width: auto; }
+
+@media (max-width: 1040px) {
+    #landingPage { --site-header-height: 110px; }
+    #landingPage > header { flex-wrap: wrap; padding-block: .55rem .25rem; }
+    .site-links { order: 3; flex-basis: 100%; justify-content: center; gap: 4vw; }
+    #landingPage > footer { flex-direction: column; }
+    #landingPage .footer-contact { flex: none; width: 100%; }
+}
+@media (max-width: 540px) {
+    #landingPage { --site-header-height: 130px; }
+    .site-links { flex-wrap: wrap; gap: 0 1.1rem; }
+    .site-links a { padding: .22rem 0; font-size: .875rem; }
+    #landingPage .header-nav { gap: .62rem; }
+}
+@media (max-width: 360px) {
+    #landingPage .header-nav { gap: .35rem; }
+    #landingPage header .join { font-size: .82rem; padding-inline: .45rem; }
+    #landingPage .header-wordmark { font-size: 1.05rem; }
 }
