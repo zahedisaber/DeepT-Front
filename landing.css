@@ -1,0 +1,196 @@
+/* Public landing page. The application shell uses styles.css. */
+#landingPage {
+    --landing-line: #233b4d;
+    --landing-panel: #102333;
+    --landing-file: #152c40;
+    --landing-accent: #76e5d5;
+    --landing-wash: #15394a;
+    --landing-ink: #edf7fa;
+    --landing-muted: #b2c6cf;
+    --landing-shadow: #060d1650;
+    background: var(--bg);
+}
+
+[data-theme="light"] #landingPage {
+    --landing-line: #cbdfe4;
+    --landing-panel: #edf7f8;
+    --landing-file: #fff;
+    --landing-accent: #096557;
+    --landing-wash: #d4ecec;
+    --landing-ink: #102a37;
+    --landing-muted: #45606d;
+    --landing-shadow: #1c435415;
+}
+
+#landingPage header {
+    padding-inline: max(1.25rem, calc((100vw - 72rem) / 2));
+}
+
+#landingPage .header-wordmark {
+    color: var(--landing-accent);
+    letter-spacing: -.045em;
+    font-size: 1.55rem;
+}
+
+#landingPage .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: clamp(2rem, 7vw, 6rem);
+    max-width: 75rem;
+    min-height: 0;
+    margin-inline: auto;
+    padding: clamp(8rem, 14vw, 12rem) 1.5rem clamp(3rem, 8vw, 6.5rem);
+    text-align: start;
+}
+
+#landingPage .hero h1 {
+    font-size: clamp(2.3rem, 5.6vw, 4.65rem);
+    line-height: 1.28;
+    letter-spacing: normal;
+}
+
+#landingPage .hero h1 span,
+#landingPage .section-label {
+    color: var(--landing-accent);
+}
+
+#landingPage .hero-sub {
+    max-width: 33rem;
+    margin: 0 0 1.75rem;
+    line-height: 1.9;
+}
+
+#landingPage .hero-cta {
+    justify-content: flex-start;
+    align-items: center;
+    gap: .65rem 1.25rem;
+}
+
+#landingPage .hero-more {
+    color: var(--text);
+    padding-block: .65rem;
+    text-decoration: none;
+}
+
+#landingPage .hero-more:hover {
+    text-decoration: underline;
+}
+
+.hero-more span {
+    color: var(--landing-accent);
+    margin-inline-start: .25em;
+}
+
+.hero-workflow {
+    margin: 0;
+    padding: clamp(1.1rem, 3vw, 2.25rem);
+    border: 1px solid var(--landing-line);
+    border-radius: 1.75rem;
+    background: radial-gradient(ellipse at top right, var(--landing-wash), transparent 72%), var(--landing-panel);
+    color: var(--landing-ink);
+    box-shadow: 0 20px 48px var(--landing-shadow);
+}
+
+.hero-workflow figcaption {
+    margin-bottom: 1.3rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.hero-file {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    padding: 1rem;
+    background: var(--landing-file);
+    border: 1px solid var(--landing-line);
+    border-radius: .95rem;
+}
+
+.hero-file-output {
+    border-color: var(--landing-accent);
+}
+
+.hero-file-type {
+    display: grid;
+    place-items: center;
+    flex: 0 0 3.25rem;
+    min-height: 3.25rem;
+    border-radius: .65rem;
+    background: var(--landing-wash);
+    color: var(--landing-accent);
+    font-size: .73rem;
+    font-weight: 700;
+}
+
+.hero-file strong,
+.hero-file small {
+    display: block;
+}
+
+.hero-file small {
+    margin-top: .2rem;
+    color: var(--landing-muted);
+}
+
+.hero-workflow-arrow {
+    width: 3.25rem;
+    margin-inline-start: 1rem;
+    padding-block: .25rem;
+    color: var(--landing-accent);
+    text-align: center;
+}
+
+#landingPage .section {
+    max-width: 75rem;
+    padding-block: clamp(2.75rem, 6vw, 5.5rem);
+    scroll-margin-top: 76px;
+    border-top: 1px solid var(--landing-line);
+}
+
+#landingPage .section-label {
+    letter-spacing: normal;
+}
+
+#landingPage .step-card {
+    border-color: var(--landing-line);
+    background: var(--landing-panel);
+}
+
+#landingPage .step-num {
+    border-color: var(--landing-line);
+    background: var(--landing-wash);
+    color: var(--landing-accent);
+}
+
+#landingPage :is(a, button):focus-visible {
+    outline: 2px solid var(--landing-accent);
+    outline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+    #landingPage .hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+        padding-top: 7rem;
+    }
+
+    #landingPage .nav-links {
+        display: none;
+    }
+}
+
+@media (max-width: 375px) {
+    #landingPage header {
+        padding-inline: .8rem;
+    }
+
+    #landingPage .header-nav {
+        gap: .25rem;
+    }
+
+    #landingPage header .btn-ghost,
+    #landingPage header .btn-accent {
+        padding-inline: .55rem;
+    }
+}
