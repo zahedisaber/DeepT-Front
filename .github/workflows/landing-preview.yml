@@ -1,0 +1,74 @@
+name: Preview landing on ir-pilot
+on:
+  push:
+    branches: [preview/landing-8a31380]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Add isolated landing preview to the matching staging checkout
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.STAGE_SERVER_HOST }}
+          username: ${{ secrets.STAGE_SERVER_USER }}
+          key: ${{ secrets.STAGE_SERVER_SSH_KEY }}
+          script: |
+            set -eu
+            python3 - <<'PY'
+            from pathlib import Path
+            from hashlib import sha256
+            from subprocess import check_output
+            import os
+            import tempfile
+
+            # Only publish beside the known ir-pilot files, never switch branches.
+            expected = {
+                'index.html': 'f310d457184f02b432addda7fdcd2ef1075631c9dda6cc9534cd420cbaf133f8',
+                'app.js': 'c645297f5cce3c0959865cc129f0b36294a1bfa83d58bb3defed91a41f4591c0',
+                'hr-preview.js': '7261becdaf7ea2483a18687eb692982a52e5b212fb659d3343aad8b121da06c6',
+            }
+            def matches(folder):
+                for name, digest in expected.items():
+                    file = folder / name
+                    if not file.is_file() or sha256(file.read_bytes()).hexdigest() != digest:
+                        return False
+                return True
+
+            root = Path('/var/www/deept')
+            folders = [root, *root.glob('*'), *root.glob('*/*')]
+            candidates = [d for d in folders if d.is_dir() and d.resolve() == d
+                          and (d / '.git').exists() and matches(d)]
+            if len(candidates) != 1:
+                raise SystemExit('Expected one matching staging checkout, found %d' % len(candidates))
+            folder = candidates[0]
+            revision = '8a313800251d410e5b1bff583bab95e6148640f4'
+            def stage(name):
+                return check_output(['git', 'show', revision + ':' + name], cwd=folder).decode()
+
+            original = (folder / 'index.html').read_bytes().decode()
+            landing = stage('index.html')
+            page = (original[:original.index('<header>')]
+                    + landing[landing.index('<header>'):landing.index('</footer>')]
+                    + original[original.index('</footer>'):])
+            page = page.replace('</head>', '<meta name="robots" content="noindex,nofollow">\n<style>\n'
+                                + stage('landing.css') + '</style>\n</head>')
+            page = page.replace('</body>', '<script>\n' + stage('landing.js') + '</script>\n</body>')
+            data = page.encode()
+            if sha256(data).hexdigest() != 'c6646bcbc92f65bde9237ae83911b8401a647e6ab00d6fa1ee79aee198070ccb':
+                raise SystemExit('Unexpected landing preview content')
+            target = folder / 'landing-preview-8a31380.html'
+            if not target.exists():
+                with tempfile.NamedTemporaryFile(dir=folder) as tmp:
+                    tmp.write(data)
+                    tmp.flush()
+                    os.fchmod(tmp.fileno(), 0o644)
+                    os.link(tmp.name, target)
+            if target.read_bytes() != data:
+                raise SystemExit('Preview filename already in use')
+            print('Verified isolated landing page')
+            PY
