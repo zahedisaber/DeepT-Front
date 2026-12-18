@@ -19,55 +19,6 @@
         }
     });
 
-    const examples = [
-        {
-            title: ['شناسنامه', 'Birth Certificate'],
-            rows: [
-                ['نام', 'رها', 'First name', 'Raha'],
-                ['نام خانوادگی', 'مهرآیین', 'Surname', 'Mehrayin'],
-                ['محل تولد', 'شیراز', 'Place of birth', 'Shiraz'],
-                ['تاریخ تولد', '۱۳۷۸/۰۱/۰۱', 'Date of birth', 'March 21, 1999']
-            ]
-        },
-        {
-            title: ['ریزنمرات دانشگاهی', 'Academic Transcript'],
-            rows: [
-                ['نام درس', 'ریاضیات عمومی', 'Course', 'General Mathematics'],
-                ['نوع درس', 'پایه', 'Course type', 'Basic'],
-                ['تعداد واحد', '۳', 'Credits', '3'],
-                ['نمره', '۱۸٫۵ از ۲۰', 'Grade', '18.5 out of 20']
-            ]
-        },
-        {
-            title: ['سند مالکیت', 'Title Deed'],
-            rows: [
-                ['نوع ملک', 'آپارتمان', 'Property type', 'Apartment'],
-                ['کاربری', 'مسکونی', 'Use', 'Residential'],
-                ['مساحت', '۸۵ متر مربع', 'Area', '85 square meters'],
-                ['طبقه', 'سوم', 'Floor', 'Third']
-            ]
-        }
-    ];
-    const tabs = landing.querySelectorAll('.sample-options button');
-    const headings = landing.querySelectorAll('.translation-title strong');
-    const rows = landing.querySelector('.sample-rows');
-    function showExample(index) {
-        const example = examples[index];
-        tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
-        headings.forEach((heading, i) => heading.textContent = example.title[i]);
-        rows.replaceChildren();
-        for (const [label, value, translation, result] of example.rows) {
-            const row = document.createElement('div');
-            row.className = 'sample-row';
-            row.innerHTML = '<div><span></span><bdi></bdi></div><div dir="ltr" lang="en"><span></span><bdi></bdi></div>';
-            const fields = [label, value, translation, result];
-            row.querySelectorAll('span, bdi').forEach((field, i) => field.textContent = fields[i]);
-            rows.append(row);
-        }
-    }
-    tabs.forEach((tab, index) => tab.addEventListener('click', () => showExample(index)));
-    showExample(0);
-
     // Draw the two bundles of light once at display resolution. Only the
     // enclosing layer moves, so the homepage needs no animation loop.
     const canvas = landing.querySelector('.light-field canvas');

@@ -1,5 +1,5 @@
 /* Public site only. Workspace and authentication keep their original palette. */
-#landingPage > :is(header, main, footer) {
+#landingPage :is(header, .hero, #how, #tool, footer) {
     --bg: #060915;
     --bg2: #0c1224;
     --surface: #0d1427;
@@ -15,7 +15,7 @@
     color: var(--text);
     background: var(--bg);
 }
-[data-theme="light"] #landingPage > :is(header, main, footer) {
+[data-theme="light"] #landingPage :is(header, .hero, #how, #tool, footer) {
     --bg: #f8faff;
     --bg2: #eef4ff;
     --surface: white;
@@ -35,8 +35,7 @@
     background: color-mix(in srgb, var(--bg) 85%, transparent);
     border-color: var(--line);
 }
-#landingPage .header-wordmark, .site-links, #landingPage .header-nav,
-#landingPage .hero-more, .sample-options {
+#landingPage .header-wordmark, .site-links, #landingPage .header-nav {
     display: flex;
     align-items: center;
 }
@@ -63,13 +62,13 @@
 .site-links a { color: var(--muted); }
 .site-links a:hover, #landingPage .header-nav button:hover { color: var(--accent); }
 #landingPage .header-nav { gap: 1.4rem; }
-#landingPage header .join, #landingPage .hero-more {
+#landingPage header .join {
     border-radius: 12px;
     padding: .5rem 1.15rem;
     border: 1px solid color-mix(in srgb, var(--muted) 35%, transparent);
     background: color-mix(in srgb, var(--surface2) 65%, transparent);
 }
-#landingPage :is(header, .hero) svg {
+#landingPage header svg {
     width: 21px;
     height: 21px;
     fill: none;
@@ -85,7 +84,7 @@
     min-height: min(96svh, 990px);
     padding: 76px 0 clamp(4rem, 8vh, 7rem);
     overflow: hidden;
-    background: radial-gradient(ellipse 52% 56% at 50% 27%, var(--glow), transparent);
+    background: radial-gradient(ellipse 52% 56% at 50% 27%, var(--glow), transparent), var(--bg);
 }
 .light-field {
     position: relative;
@@ -149,60 +148,22 @@
     border-radius: 14px;
     transition: background .18s, box-shadow .18s;
 }
-#landingPage .hero-cta button, #landingPage :is(.pricing-btn, .tool-btn) {
+#landingPage .hero-cta button, #landingPage .tool-btn {
     min-width: 10rem;
     background: var(--paper);
     color: var(--ink);
     box-shadow: 0 5px 26px var(--glow);
 }
 #landingPage .hero-cta button:hover { box-shadow: 0 6px 38px #5386ff66; }
-#landingPage .hero-more { color: var(--text); }
-#landingPage .hero-more:hover { background: var(--surface2); }
-#landingPage .section { scroll-margin-top: 72px; padding-block: 4.25rem; max-width: 1130px; }
-#landingPage #examples { padding-top: 2.5rem; }
-#landingPage .section-title { font-size: clamp(1.65rem, 3vw, 2.5rem); }
-#landingPage .section-sub, #landingPage .step-card p, #landingPage .pricing-sub,
-#landingPage .pricing-features li { font-size: 1rem; line-height: 1.9; }
-.sample-options {
-    justify-content: center;
-    gap: .3rem;
-    margin: 1.65rem auto;
-    border-bottom: 1px solid var(--line);
-    width: fit-content;
+#landingPage .section { scroll-margin-top: 72px; }
+#landingPage :is(#how, #tool) {
+    padding-block: 4.25rem;
+    max-width: 1130px;
+    box-shadow: 0 0 0 100vmax var(--bg);
+    clip-path: inset(0 -100vmax);
 }
-.sample-options button {
-    color: var(--muted);
-    padding: .6rem 1.35rem;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-}
-.sample-options button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.translation {
-    border-radius: 24px;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    overflow: hidden;
-    box-shadow: 0 -22px 90px -44px var(--glow);
-}
-.translation-title, .sample-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.translation-title { background: linear-gradient(110deg, var(--glow), var(--surface2)); }
-.translation-title strong { font-size: 1.2rem; padding-block: 1.5rem; }
-.translation [lang="en"] { font-family: Inter, sans-serif; border-right: 1px solid var(--line); }
-.translation-title strong, .sample-row div { padding-inline: clamp(1rem, 3.5vw, 3.25rem); }
-.sample-row { border-top: 1px solid var(--line); }
-.sample-row:hover { background: var(--surface2); }
-.sample-row div {
-    padding-block: 1.2rem;
-    display: flex;
-    gap: .5rem;
-    justify-content: space-between;
-    align-items: center;
-}
-.sample-row span, .sample-note { color: var(--muted); }
-.sample-note { text-align: center; margin-top: 1.1rem; font-size: .9rem; }
+#landingPage :is(#how, #tool) .section-title { font-size: clamp(1.65rem, 3vw, 2.5rem); }
+#landingPage #tool .section-sub, #landingPage .step-card p { font-size: 1rem; line-height: 1.9; }
 #landingPage .steps { gap: 0; margin-top: 2.5rem; }
 #landingPage .step-card {
     padding: 1rem 2rem;
@@ -217,12 +178,11 @@
     border-color: var(--line);
     color: var(--accent);
 }
-#landingPage :is(.tool-box, .pricing-card.featured) {
+#landingPage .tool-box {
     background: var(--surface);
     border-color: var(--line);
 }
-#landingPage .pricing-grid { max-width: 660px; margin-inline: auto; grid-template-columns: 1fr; }
-#landingPage .section-label { font-size: .95rem; letter-spacing: normal; }
+#landingPage #tool .section-label { font-size: .95rem; letter-spacing: normal; }
 #landingPage :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 @media (max-width: 900px) {
@@ -240,8 +200,6 @@
     #landingPage .steps { grid-template-columns: 1fr; }
     #landingPage .step-card { padding: 1.5rem 0; }
     #landingPage .step-card + .step-card { border-inline-start: none; border-top: 1px solid var(--line); }
-    .sample-row div { align-items: flex-start; flex-direction: column; gap: .15rem; }
-    .sample-row span { font-size: .875rem; }
 }
 @media (max-width: 640px) {
     #landingPage > header { height: 64px; padding-inline: 1rem; }
@@ -254,10 +212,7 @@
     #landingPage .hero h1 { font-size: 6.95vw; line-height: 1.6; }
     #landingPage .hero-sub { margin: 0 1.45rem 1.6rem; }
     #landingPage .hero-cta { gap: .55rem; }
-    #landingPage .hero-cta > * { min-width: 0; padding: .75rem .9rem; font-size: .925rem; }
-    #landingPage .section { padding: 2.6rem 1rem; }
-    .sample-options button { padding: .6rem .65rem; font-size: .94rem; }
-    .translation-title strong { font-size: 1rem; }
-    .translation-title strong, .sample-row div { padding: .9rem .7rem; overflow-wrap: anywhere; }
-    #landingPage .tool-box, #landingPage .pricing-card { padding: 1.4rem; }
+
+    #landingPage :is(#how, #tool) { padding: 2.6rem 1rem; }
+    #landingPage .tool-box { padding: 1.4rem; }
 }
