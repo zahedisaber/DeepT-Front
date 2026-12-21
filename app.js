@@ -4167,7 +4167,7 @@ async function loadOfficeIncome() {
         _officeLastIncomeTotal = income.total_toman || 0;
         _updateOfficeNetTotal();
     } catch (e) {
-        ['of-income-total', 'of-income-paid', 'of-income-pending'].forEach(id => {
+        ['of-income-total', 'of-income-paid', 'of-income-pending', 'of-income-unbilled'].forEach(id => {
             document.getElementById(id).textContent = '—';
         });
     }
@@ -4177,6 +4177,7 @@ function renderOfficeIncomeSummary(income) {
     document.getElementById('of-income-total').textContent = `${(income.total_toman || 0).toLocaleString()}`;
     document.getElementById('of-income-paid').textContent = `${(income.paid_toman || 0).toLocaleString()}`;
     document.getElementById('of-income-pending').textContent = `${(income.pending_toman || 0).toLocaleString()}`;
+    document.getElementById('of-income-unbilled').textContent = `${(income.unbilled_sanam_toman || 0).toLocaleString()}`;
 }
 
 function renderOfficeExpenseSummary(summary) {
@@ -4390,6 +4391,7 @@ async function loadOfficeJobsStats() {
         if (!listRes.ok || !summaryRes.ok) throw new Error();
         const rows = await listRes.json();
         const summary = await summaryRes.json();
+        resetListPage('oj');
         renderOfficeJobRows(rows);
         renderOfficeJobSummary(summary);
     } catch (e) {
@@ -4455,14 +4457,100 @@ function formatOfficeJobQuantities(r) {
     return parts.length ? parts.join('، ') : '—';
 }
 
+// Shared paging for the long finance lists (عملکرد and فاکتورها): the page
+// size (10/20/50) is remembered per list in this browser; every reload or new
+// search goes back to page 1.
+const LIST_PAGE_SIZES = [10, 20, 50];
+const _listPaging = {};
+
+function _listPagingState(key) {
+    if (!_listPaging[key]) {
+        let size = 20;
+        try { size = parseInt(localStorage.getItem('deept_page_size_' + key), 10) || 20; } catch (e) { /* ignore */ }
+        _listPaging[key] = { page: 1, size: LIST_PAGE_SIZES.includes(size) ? size : 20, render: null };
+    }
+    return _listPaging[key];
+}
+
+function resetListPage(key) { _listPagingState(key).page = 1; }
+
+function paginateRows(key, rows, render) {
+    const st = _listPagingState(key);
+    st.render = render;
+    const pages = Math.max(1, Math.ceil(rows.length / st.size));
+    if (st.page > pages) st.page = pages;
+    renderListPager(key, rows.length);
+    return rows.slice((st.page - 1) * st.size, st.page * st.size);
+}
+
+function setListPage(key, page) {
+    const st = _listPagingState(key);
+    st.page = page;
+    if (st.render) st.render();
+}
+
+function setListPageSize(key, size) {
+    const st = _listPagingState(key);
+    st.size = parseInt(size, 10) || 20;
+    st.page = 1;
+    try { localStorage.setItem('deept_page_size_' + key, String(st.size)); } catch (e) { /* ignore */ }
+    if (st.render) st.render();
+}
+
+function renderListPager(key, total) {
+    const el = document.getElementById(key + '-pager');
+    if (!el) return;
+    const st = _listPagingState(key);
+    if (!total) { el.innerHTML = ''; return; }
+    const pages = Math.max(1, Math.ceil(total / st.size));
+    const first = (st.page - 1) * st.size + 1;
+    const last = Math.min(total, st.page * st.size);
+    const fa = n => n.toLocaleString('fa-IR');
+    const btn = (label, page, disabled) => `<button type="button" ${disabled ? 'disabled' : `onclick="setListPage('${key}',${page})"`}
+        class="text-xs font-bold px-3 py-1.5 rounded-lg" style="background:var(--bg-main);border:1px solid var(--border-subtle);color:${disabled ? 'var(--text-muted)' : 'var(--text-main)'};opacity:${disabled ? '.5' : '1'};cursor:${disabled ? 'default' : 'pointer'};">${label}</button>`;
+    el.innerHTML = `
+        <div class="flex items-center justify-between gap-3 flex-wrap mt-3 pt-3" style="border-top:1px solid var(--divider);">
+            <span class="text-xs" style="color:var(--text-muted);">نمایش ${fa(first)}–${fa(last)} از ${fa(total)}</span>
+            <div class="flex items-center gap-2">
+                ${btn('→ قبلی', st.page - 1, st.page <= 1)}
+                <span class="text-xs font-bold" style="color:var(--text-main);">صفحه ${fa(st.page)} از ${fa(pages)}</span>
+                ${btn('بعدی ←', st.page + 1, st.page >= pages)}
+            </div>
+            <label class="text-xs flex items-center gap-1" style="color:var(--text-muted);">در هر صفحه
+                <select class="auth-input text-xs py-1 w-16" onchange="setListPageSize('${key}', this.value)">
+                    ${LIST_PAGE_SIZES.map(n => `<option value="${n}" ${n === st.size ? 'selected' : ''}>${fa(n)}</option>`).join('')}
+                </select>
+            </label>
+        </div>`;
+}
+
 function renderOfficeJobRows(rows) {
     _officeJobsCache = rows;
     const tbody = document.getElementById('oj-rows');
     if (!rows.length) {
+        renderListPager('oj', 0);
         tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-sm" style="color:var(--text-muted);">کاری ثبت نشده است.</td></tr>`;
         return;
     }
-    tbody.innerHTML = rows.map(r => {
+    const pageRows = paginateRows('oj', rows, () => renderOfficeJobRows(_officeJobsCache));
+    tbody.innerHTML = pageRows.map(r => {
+        // Sanam-imported documents (DeepT-Core's office_jobs.py lists them
+        // with source "sanam", counted as غیرتاییدی like its /summary) are
+        // read-only here: they're managed from the client's own profile.
+        if (r.source === 'sanam') {
+            const sanamAction = r.invoice_id
+                ? `<span class="status-pill" style="color:#4ade80;background:#4ade801f;">فاکتور شده</span>`
+                : `<span class="status-pill" style="color:var(--text-muted);background:var(--bg-main);">فاکتور نشده</span>`;
+            return `
+        <tr style="border-bottom:1px solid var(--divider);">
+            <td class="py-2 px-2" style="color:var(--text-muted);">${escapeHtml(formatIsoAsJalaliDisplay(r.job_date) || '')}</td>
+            <td class="py-2 px-2" style="color:var(--text-main);">${escapeHtml(r.client_name || '—')}</td>
+            <td class="py-2 px-2" style="color:var(--text-main);">${escapeHtml(OFFICE_JOB_TYPE_FA[r.job_type] || r.job_type)} <span class="status-pill" style="color:#60a5fa;background:#60a5fa1f;">سنام</span></td>
+            <td class="py-2 px-2" style="color:var(--text-main);">${escapeHtml(r.description || '—')}</td>
+            <td class="py-2 px-2" style="color:var(--text-muted);">${r.stamp_number ? 'تمبر ' + escapeHtml(String(r.stamp_number)) : '—'}</td>
+            <td class="py-2 px-2 text-left">${sanamAction}</td>
+        </tr>`;
+        }
         // Billed (invoice_id set, see invoices.py's _link_office_jobs) --
         // office_jobs.py's own DELETE refuses it directly now, so show the
         // same "فاکتور شده" status pill سابقه پروژه‌ها و اسناد uses instead
@@ -4525,6 +4613,7 @@ async function loadAllInvoices() {
         const res = await fetch(`${CORE}/invoices?${qs.toString()}`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
         if (!res.ok) throw new Error();
         _allInvoicesCache = await res.json();
+        resetListPage('of-invoices');
         renderAllInvoicesRows();
     } catch (e) {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-sm" style="color:var(--text-muted);">خطا در دریافت فاکتورها.</td></tr>`;
@@ -4545,10 +4634,12 @@ function renderAllInvoicesRows() {
         : _allInvoicesCache;
 
     if (!rows.length) {
+        renderListPager('of-invoices', 0);
         tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-sm" style="color:var(--text-muted);">${query ? '// موردی با این نام یافت نشد' : '// بدون فاکتور ثبت‌شده'}</td></tr>`;
         return;
     }
-    tbody.innerHTML = rows.map(inv => {
+    const pageRows = paginateRows('of-invoices', rows, renderAllInvoicesRows);
+    tbody.innerHTML = pageRows.map(inv => {
         const t = ALL_INVOICES_TYPE_LABELS[inv.invoice_type] || ALL_INVOICES_TYPE_LABELS.invoice;
         const dateStr = (inv.issue_date || inv.created_at || '').slice(0, 10);
         // payment_status only ever exists on a real فاکتور -- a پیش‌فاکتور
