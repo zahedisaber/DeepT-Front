@@ -40,6 +40,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/assets/landing.css">
+<script defer src="/assets/landing.js"></script>
 <!-- Structured data. The Offer price must match the pricing card in
      #pricing below (Google treats a mismatch as misleading markup). -->
 <script type="application/ld+json">
@@ -3108,46 +3110,46 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
 
 <!-- ── HEADER ── -->
 <header>
-  <span class="header-wordmark en">DEEPT</span>
-  <nav class="header-nav">
-    <a href="#how" class="btn-ghost nav-links">نحوه کار</a>
-    <a href="#documents" class="btn-ghost nav-links">مدارک</a>
-    <a href="#pricing" class="btn-ghost nav-links">تعرفه</a>
-    <a href="/date-converter/" class="btn-ghost nav-links">تبدیل تاریخ</a>
-    <a href="/translation-office-software/" class="btn-ghost nav-links">نرم‌افزار دارالترجمه</a>
-    <button type="button" class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
-    <button type="button" class="btn-ghost" onclick="openLogin()">ورود</button>
-    <button type="button" class="btn-accent" onclick="openSignup()">ثبت‌نام رایگان</button>
+  <a class="header-wordmark en" href="/#landingPage" dir="ltr"><span class="brand-icon"></span>DeepT</a>
+  <nav aria-label="راهنمای سایت" class="site-links">
+    <a href="/#how">نحوه کار</a>
+    <a href="/#documents">مدارک</a>
+    <a href="/#pricing">تعرفه</a>
+    <a href="/date-converter/">تبدیل تاریخ</a>
+    <a href="/translation-office-software/">نرم‌افزار دارالترجمه</a>
   </nav>
+  <div class="header-nav">
+    <button type="button" class="mode-switch" onclick="toggleTheme()" aria-label="تغییر حالت روشن و تاریک">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg>
+    </button>
+    <button type="button" class="sign-in" onclick="openLogin()">ورود</button>
+    <button type="button" class="join" onclick="openSignup()">ثبت‌نام رایگان</button>
+  </div>
 </header>
 
 <main>
-
-<!-- ── HERO ── -->
-<section class="hero">
-  <div class="hero-logo-wrap">
-    <img alt="لوگوی DeepT" src="/assets/logo.png" class="hero-logo" width="480" height="480" fetchpriority="high">
+<section class="hero" aria-labelledby="landing-title">
+  <div class="light-field" aria-hidden="true">
+    <canvas></canvas>
+    <img src="/assets/logo.png" width="1080" height="1080" alt="" fetchpriority="high">
   </div>
-  <h1>مترجمیار خودکار اسناد رسمی<br><span>سریع، دقیق، به‌صرفه</span></h1>
-  <p class="hero-sub">
-    DeepT ابزار تخصصی مترجمان رسمی، دارالترجمه‌ها و فرمزن‌ها برای ترجمه اسناد حقوقی است.
-    بارگذاری سند، دریافت خروجی Word — در چند ثانیه.
-  </p>
-    <div class="hero-cta">
+  <h1 id="landing-title">مترجمیار خودکار اسناد رسمی<br><span>سریع، دقیق، به‌صرفه</span></h1>
+  <p class="hero-sub">سند فارسی را بارگذاری کنید و پیش‌نویس ترجمه انگلیسی را در قالب <bdi>Word</bdi> تحویل بگیرید. ویژه مترجمان رسمی و دارالترجمه‌ها.</p>
+  <div class="hero-cta">
     <button type="button" class="btn-primary" onclick="openSignup()">ثبت‌نام رایگان</button>
   </div>
 </section>
 
 <!-- ── HOW IT WORKS ── -->
 <section class="section" id="how">
-  <p class="section-label">نحوه کار</p>
-  <h2 class="section-title">سه مرحله تا دریافت فایل نهایی</h2>
-  <p class="section-sub">از بارگذاری سند تا دریافت فایل Word آماده</p>
+
+  <h2 class="section-title">از بارگذاری تا دریافت ترجمه</h2>
+
   <div class="steps">
     <div class="step-card">
       <div class="step-num">۱</div>
       <h3>اطلاعات هویتی مشتری</h3>
-      <p>تصویر پاسپورت را بارگذاری کنید تا اطلاعات به‌صورت خودکار استخراج شود — یا آن‌ها را دستی وارد کنید. این مرحله فقط یک بار انجام می‌شود.</p>
+      <p>اطلاعات هر مشتری را یک بار از روی تصویر پاسپورت استخراج کنید یا دستی وارد کنید.</p>
     </div>
     <div class="step-card">
       <div class="step-num">۲</div>
@@ -3157,7 +3159,7 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
     <div class="step-card">
       <div class="step-num">۳</div>
       <h3>دریافت فایل ترجمه</h3>
-      <p>فایل Word حرفه‌ای آماده دانلود می‌شود. برای مدرک بعدی همان مشتری، فقط فایل سند را عوض کنید.</p>
+      <p>پیش‌نویس انگلیسی را در قالب Word دانلود کنید و متن را برای تأیید نهایی بررسی کنید.</p>
     </div>
   </div>
 </section>
@@ -3340,6 +3342,8 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
       <a href="/documents/">مدارک قابل ترجمه</a>
       <a href="/date-converter/">تبدیل تاریخ شمسی به میلادی</a>
       <a href="/translation-office-software/">نرم‌افزار مدیریت دارالترجمه</a>
+      <a href="mailto:support@deept.ir">تماس با ما</a>
+      <a href="/terms" onclick="event.preventDefault();navigateTo('/terms');openTermsModal();">حریم خصوصی</a>
       <a href="/terms" onclick="event.preventDefault();navigateTo('/terms');openTermsModal();">قوانین و مقررات</a>
       <a href="/about" onclick="event.preventDefault();navigateTo('/about');openAboutModal();">درباره ما</a>
     </div>
@@ -3349,7 +3353,7 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
     <div class="footer-address">کدپستی <span class="en" dir="ltr">7617783898</span> — استان کرمان، شهرستان کرمان، بخش مرکزی، شهر کرمان، محله فیروزه، خیابان فیروزه ۴، کوچه فیروزه، ایرانیان، پلاک ۰.۵، طبقه ۱</div>
   </div>
   <div class="enamad-seal">
-<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8094191&Code=5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8094191&Code=5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c' alt='نماد اعتماد الکترونیکی' loading='lazy' style='cursor:pointer' code='5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c'></a>
+<a referrerpolicy='origin' target='_blank' rel='noopener' href='https://trustseal.enamad.ir/?id=8094191&Code=5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c'><span hidden>نماد اعتماد الکترونیکی</span><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8094191&Code=5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c' alt='نماد اعتماد الکترونیکی' loading='lazy' style='cursor:pointer' code='5gJZ2ckVwos8CZAs79XhdF0CcPfXBa3c'></a>
   </div>
 </footer>
 

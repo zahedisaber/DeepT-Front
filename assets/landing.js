@@ -1,0 +1,83 @@
+(() => {
+    const landing = document.getElementById('landingPage');
+    const seal = landing.querySelector('.enamad-seal img');
+    function showSealLink() {
+        seal.hidden = true;
+        seal.previousElementSibling.hidden = false;
+    }
+    seal.addEventListener('error', showSealLink);
+    if (seal.complete && !seal.naturalWidth) showSealLink();
+
+    // Draw the two bundles of light once at display resolution. Only the
+    // enclosing layer moves, so the homepage needs no animation loop.
+    const canvas = landing.querySelector('.light-field canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    function drawRibbons() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (!width || !height) return;
+        const scale = Math.min(devicePixelRatio, 2);
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+        context.scale(scale, scale);
+        context.globalCompositeOperation = 'lighter';
+        const middle = width / 2;
+        const narrow = width < 650;
+        const margin = narrow ? 45 : 62;
+        let seed = 231;
+        function random() {
+            seed = seed * 16807 % 2147483647;
+            return seed / 2147483647;
+        }
+
+        for (const side of [-1, 1]) {
+            context.save();
+            context.translate(middle, height / 2);
+            context.scale(side, 1);
+            const length = middle - margin;
+            const color = side === 1 ? '94, 173, 255' : '64, 216, 255';
+            const violet = side === 1 ? '163, 94, 255' : '71, 100, 255';
+            const stroke = context.createLinearGradient(margin, 0, middle, 0);
+            stroke.addColorStop(0, 'transparent');
+            stroke.addColorStop(.13, 'rgb(' + color + ')');
+            stroke.addColorStop(.48, 'rgb(' + violet + ')');
+            stroke.addColorStop(.78, 'rgb(' + color + ')');
+            stroke.addColorStop(1, 'rgb(' + violet + ')');
+
+            // A twisted sheet of fine filaments, thinning as it reaches the mark.
+            function point(t, strand, layer) {
+                const wave = Math.sin(t * 6.4 + side * .6);
+                const twist = Math.sin(t * 6.7 + strand * 1.6 + layer * 2.2);
+                const y = (wave * .13 + twist * .2 + strand * .065) * height;
+                return [margin + length * t, y * Math.pow(t, .65) * side];
+            }
+            for (let layer = 0; layer < 2; layer++) {
+                for (let i = 0; i < 78; i++) {
+                    const strand = i / 39 - 1;
+                    context.beginPath();
+                    for (let step = 0; step <= 180; step++) {
+                        const [x, y] = point(step / 180, strand, layer);
+                        context.lineTo(x, y);
+                    }
+                    context.strokeStyle = stroke;
+                    context.lineWidth = i % 13 === 0 ? 1.1 : .65;
+                    context.globalAlpha = (layer ? .16 : .35) * (.4 + random());
+                    context.stroke();
+                }
+            }
+            for (let i = 0; i < length * 3; i++) {
+                const t = random();
+                const [x, y] = point(t, random() * 2 - 1, i % 2);
+                const offset = (random() - .5) * height * random() ** 2;
+                context.fillStyle = stroke;
+                context.globalAlpha = .16 + random() * .8;
+                context.beginPath();
+                context.arc(x, y + offset, .25 + random() ** 4 * 1.25, 0, Math.PI * 2);
+                context.fill();
+            }
+            context.restore();
+        }
+    }
+    new ResizeObserver(drawRibbons).observe(canvas);
+})();
