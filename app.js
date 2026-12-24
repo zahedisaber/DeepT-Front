@@ -1130,7 +1130,7 @@ function renderHrAttendanceList(rows) {
 const hrReport = { staffId: null, version: 0, data: null, pending: false, exporting: false, opener: null };
 const hrSchedule = { staffId: null, version: 0, history: [], opener: null };
 const HR_WEEKDAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
-const HR_DAY_STATUS = { present: 'حاضر', absent: 'غایب', shortfall: 'کسری حضور', overtime: 'اضافه‌کار', pending: 'در جریان', incomplete: 'ناقص', future: 'آینده', not_configured: 'بدون برنامه', day_off: 'تعطیل / مرخصی' };
+const HR_DAY_STATUS = { present: 'حاضر', absent: 'غایب', shortfall: 'کسری حضور', overtime: 'اضافه‌کار', pending: 'در جریان', incomplete: 'ناقص', future: 'آینده', not_configured: 'بدون برنامه', day_off: 'تعطیل / مرخصی', hourly_leave: 'مرخصی ساعتی' };
 
 function hrDateDisplay(iso) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
@@ -1237,7 +1237,7 @@ async function loadHrReport() {
 }
 function hrReportMarkup(data) {
     const s = data.staff;
-    const totals = [['حضور', s.total_presence_minutes], ['موظفی', s.total_expected_minutes], ['کسری / غیبت', s.total_absence_minutes], ['اضافه‌کار', s.total_overtime_minutes], ['تأخیر ورود', s.total_late_minutes], ['خروج زودهنگام', s.total_early_departure_minutes]];
+    const totals = [['حضور', s.total_presence_minutes], ['موظفی', s.total_expected_minutes], ['کسری / غیبت', s.total_absence_minutes], ['مرخصی ساعتی', s.total_leave_minutes || 0], ['اضافه‌کار', s.total_overtime_minutes], ['تأخیر ورود', s.total_late_minutes], ['خروج زودهنگام', s.total_early_departure_minutes]];
     const rows = s.days.map(d => {
         const provisional = ['pending', 'future', 'incomplete', 'not_configured'].includes(d.status);
         const values = [hrDateDisplay(d.date), d.scheduled_start || '—', d.scheduled_end || '—', d.first_arrival || '—', d.last_departure || '—', hrDuration(d.presence_minutes), hrDuration(d.expected_minutes), provisional ? '—' : hrDuration(d.absence_minutes), provisional ? '—' : hrDuration(d.overtime_minutes), hrDuration(d.late_minutes), hrDuration(d.early_departure_minutes)];
@@ -1384,7 +1384,7 @@ let hrDaysOffVersion = 0;
 function initHrDaysOff() {
     const controls = document.getElementById('hr-days-off-controls');
     if (!controls.innerHTML) {
-        controls.innerHTML = `${hrDatePicker('hr-days-off-date', 'روز تعطیل / مرخصی')}<label>برای<select id="hr-days-off-staff" class="auth-input" onchange="loadHrDaysOff()"></select></label><label>دلیل<input id="hr-days-off-reason" class="auth-input" maxlength="200"></label><button type="button" id="hr-days-off-save" class="hr-button" onclick="saveHrDayOff()">ثبت روز کامل</button><label>سال شمسی<input id="hr-days-off-year" class="auth-input" type="number" min="1200" max="1600" onchange="loadHrDaysOff()"></label><label>ماه شمسی<select id="hr-days-off-month" class="auth-input" onchange="loadHrDaysOff()">${hrMonthOptions()}</select></label>`;
+        controls.innerHTML = `${hrDatePicker('hr-days-off-date', 'روز تعطیل / مرخصی')}<label>برای<select id="hr-days-off-staff" class="auth-input" onchange="loadHrDaysOff()"></select></label><label>نوع<select id="hr-days-off-kind" class="auth-input" onchange="toggleHrDayOffKind()"><option value="day">روز کامل</option><option value="hourly">ساعتی</option></select></label><label class="hr-hourly-field hidden">از ساعت<input id="hr-days-off-start" class="auth-input" type="time"></label><label class="hr-hourly-field hidden">تا ساعت<input id="hr-days-off-end" class="auth-input" type="time"></label><label>دلیل<input id="hr-days-off-reason" class="auth-input" maxlength="200"></label><button type="button" id="hr-days-off-save" class="hr-button" onclick="saveHrDayOff()">ثبت</button><label>سال شمسی<input id="hr-days-off-year" class="auth-input" type="number" min="1200" max="1600" onchange="loadHrDaysOff()"></label><label>ماه شمسی<select id="hr-days-off-month" class="auth-input" onchange="loadHrDaysOff()">${hrMonthOptions()}</select></label>`;
         const j = hrCurrentMonth();
         document.getElementById('hr-days-off-year').value = j.y;
         document.getElementById('hr-days-off-month').value = j.m;
@@ -1394,6 +1394,13 @@ function initHrDaysOff() {
     const selected = select.value;
     select.innerHTML = '<option value="">کل دفتر (تعطیلی)</option>' + hrStaffList.map(s => `<option value="${escapeHtml(String(s.id))}">${escapeHtml(s.full_name)} (مرخصی)</option>`).join('');
     if ([...select.options].some(o => o.value === selected)) select.value = selected;
+}
+function toggleHrDayOffKind() {
+    const hourly = document.getElementById('hr-days-off-kind').value === 'hourly';
+    document.querySelectorAll('.hr-hourly-field').forEach(el => el.classList.toggle('hidden', !hourly));
+}
+function hrDayOffTimeRange(d) {
+    return d.start_time ? ` · ${toPersianDigits(d.start_time.slice(0, 5))} تا ${toPersianDigits(d.end_time.slice(0, 5))}` : ' · روز کامل';
 }
 async function loadHrDaysOff() {
     initHrDaysOff();
@@ -1412,7 +1419,7 @@ async function loadHrDaysOff() {
         if (!res.ok) throw new Error('دریافت تعطیلی‌ها ناموفق بود.');
         const days = await res.json();
         if (version !== hrDaysOffVersion) return;
-        list.innerHTML = days.filter(d => String(d.staff_id || '') === staffId).map(d => `<div class="hr-day-off-row"><span>${escapeHtml(hrDateDisplay(d.date))} · ${escapeHtml(d.reason || 'روز کامل')}</span><button type="button" class="hr-button" data-hr-delete-day-off="${escapeHtml(String(d.id))}" data-hr-day-off-staff="${escapeHtml(String(d.staff_id || ''))}">حذف</button></div>`).join('');
+        list.innerHTML = days.filter(d => String(d.staff_id || '') === staffId).map(d => `<div class="hr-day-off-row"><span>${escapeHtml(hrDateDisplay(d.date))}${escapeHtml(hrDayOffTimeRange(d))} · ${escapeHtml(d.reason || '')}</span><button type="button" class="hr-button" data-hr-delete-day-off="${escapeHtml(String(d.id))}" data-hr-day-off-staff="${escapeHtml(String(d.staff_id || ''))}">حذف</button></div>`).join('');
         status.textContent = list.innerHTML ? '' : 'در این ماه موردی ثبت نشده است.';
     } catch (error) { if (version === hrDaysOffVersion) status.textContent = error.message; }
 }
@@ -1425,9 +1432,17 @@ async function saveHrDayOff() {
     if (!hrDateDisplay(date)) { status.textContent = 'تاریخ شمسی را انتخاب کنید.'; return; }
     const reason = document.getElementById('hr-days-off-reason').value.trim();
     if (!reason) { status.textContent = 'دلیل تعطیلی / مرخصی را وارد کنید.'; return; }
+    const body = { date, staff_id, reason };
+    if (document.getElementById('hr-days-off-kind').value === 'hourly') {
+        body.start_time = document.getElementById('hr-days-off-start').value;
+        body.end_time = document.getElementById('hr-days-off-end').value;
+        if (!body.start_time || !body.end_time) { status.textContent = 'ساعت شروع و پایان مرخصی را وارد کنید.'; return; }
+        if (body.end_time <= body.start_time) { status.textContent = 'ساعت پایان باید بعد از ساعت شروع باشد.'; return; }
+    }
     button.disabled = true;
     try {
-        const res = await fetch(`${CORE}/hr/days-off`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ date, staff_id, reason }) });
+        const res = await fetch(`${CORE}/hr/days-off`, { method: 'POST', headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (res.status === 409) throw new Error('برای این روز قبلاً تعطیلی / مرخصی روز کامل ثبت شده است.');
         if (!res.ok) throw new Error('ثبت تعطیلی / مرخصی ناموفق بود.');
         refreshVisibleHrReport(staff_id);
         const j = gregorianToJalali(new Date(`${date}T12:00:00`));
