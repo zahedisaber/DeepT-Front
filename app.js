@@ -1100,35 +1100,80 @@ async function addHrStaff() {
     }
 }
 
-// ── ویرایش کارمند: name, role, own color and photo ─────────────────────
-// The photo is cropped to a square and shrunk to a small JPEG here in the
-// browser, so DeepT-Core only ever stores a few KB per person.
-const hrEdit = { staffId: null, color: '', photo: '' };
+// ── رنگ و عکس: each staff member's own color and photo ────────────────
+// Staff share the office's logged-in browser, so the dialog first asks for
+// that person's clock-in PIN (checked by DeepT-Core, never kept after the
+// dialog closes) and only then lets them choose. The photo is cropped to a
+// square and shrunk to a small JPEG here, so Core stores only a few KB.
+const hrEdit = { staffId: null, pin: '', color: '', photo: '' };
 const HR_PHOTO_SIZE = 192;
+
+function _hrEditStaff() { return hrStaffList.find(x => String(x.id) === hrEdit.staffId); }
 
 function openEditHrStaffModal(staffId) {
     const s = hrStaffList.find(x => String(x.id) === String(staffId));
     if (!s) return;
     hrEdit.staffId = String(s.id);
+    hrEdit.pin = '';
     hrEdit.color = HR_COLOR_RE.test(s.color || '') ? s.color.toLowerCase() : '';
     hrEdit.photo = HR_PHOTO_RE.test(s.photo || '') ? s.photo : '';
-    document.getElementById('hr-edit-staff-name').value = s.full_name || '';
-    document.getElementById('hr-edit-staff-role').value = s.role || '';
+    document.getElementById('hr-edit-staff-lock-avatar').innerHTML = hrAvatar(s.id, s.full_name, 64);
+    document.getElementById('hr-edit-staff-lock-name').textContent = s.full_name || '';
+    document.getElementById('hr-edit-staff-pin').value = '';
     document.getElementById('hr-edit-staff-photo-input').value = '';
     document.getElementById('hr-edit-staff-status').textContent = '';
-    renderHrEditStaff();
+    document.getElementById('hr-edit-staff-lock').classList.remove('hidden');
+    document.getElementById('hr-edit-staff-body').classList.add('hidden');
     document.getElementById('editHrStaffModal').classList.remove('hidden');
-    document.getElementById('hr-edit-staff-name').focus();
+    document.getElementById('hr-edit-staff-pin').focus();
 }
 function closeEditHrStaffModal() {
     document.getElementById('editHrStaffModal').classList.add('hidden');
+    document.getElementById('hr-edit-staff-pin').value = '';
     hrEdit.staffId = null;
+    hrEdit.pin = '';
+}
+async function _hrProfileRequest(body) {
+    const res = await fetch(`${CORE}/hr/staff/${encodeURIComponent(hrEdit.staffId)}/profile`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 429) throw new Error('تلاش‌های زیادی انجام شد؛ یک دقیقه بعد دوباره امتحان کنید.');
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'خطای سرور');
+    return data;
+}
+async function unlockEditHrStaff() {
+    const status = document.getElementById('hr-edit-staff-status');
+    const input = document.getElementById('hr-edit-staff-pin');
+    const btn = document.getElementById('hr-edit-staff-unlock');
+    const pin = input.value.trim();
+    if (!/^\d{4,6}$/.test(pin)) { status.textContent = 'پین ۴ تا ۶ رقمی خود را وارد کنید.'; input.focus(); return; }
+    btn.disabled = true;
+    status.textContent = 'در حال بررسی…';
+    try {
+        const data = await _hrProfileRequest({ pin });
+        hrEdit.pin = pin;
+        hrEdit.color = HR_COLOR_RE.test(data.color || '') ? data.color.toLowerCase() : hrEdit.color;
+        hrEdit.photo = HR_PHOTO_RE.test(data.photo || '') ? data.photo : hrEdit.photo;
+        input.value = '';
+        status.textContent = '';
+        document.getElementById('hr-edit-staff-lock').classList.add('hidden');
+        document.getElementById('hr-edit-staff-body').classList.remove('hidden');
+        renderHrEditStaff();
+    } catch (e) {
+        status.textContent = '❌ ' + e.message;
+        input.select();
+    } finally {
+        btn.disabled = false;
+    }
 }
 function renderHrEditStaff() {
     const auto = hrColorMap(hrStaffList.map(x => String(x.id) === hrEdit.staffId ? { ...x, color: '' } : x))[hrEdit.staffId];
     const shown = hrEdit.color || auto;
     const preview = document.getElementById('hr-edit-staff-preview');
-    const name = document.getElementById('hr-edit-staff-name').value;
+    const name = _hrEditStaff()?.full_name || '';
     preview.innerHTML = hrEdit.photo
         ? `<img src="${hrEdit.photo}" alt="" class="hr-avatar hr-avatar-photo" style="width:88px;height:88px;--ring:${shown};">`
         : `<span class="hr-avatar" style="width:88px;height:88px;font-size:34px;background:${shown};color:${_hrInkOn(shown)};">${escapeHtml((name || '؟').trim().charAt(0) || '؟')}</span>`;
@@ -1183,22 +1228,13 @@ async function onHrEditStaffPhoto(input) {
 async function saveEditHrStaff() {
     const status = document.getElementById('hr-edit-staff-status');
     const btn = document.getElementById('hr-edit-staff-save');
-    const full_name = document.getElementById('hr-edit-staff-name').value.trim();
-    if (!full_name) { status.textContent = 'نام کارمند را وارد کنید.'; return; }
-    const role = document.getElementById('hr-edit-staff-role').value.trim();
-    const staffId = hrEdit.staffId;
+    if (!hrEdit.pin) return;
     btn.disabled = true;
     status.textContent = 'در حال ذخیره…';
     try {
-        const res = await fetch(`${CORE}/hr/staff/${encodeURIComponent(staffId)}`, {
-            method: 'PATCH',
-            headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name, role, color: hrEdit.color, photo: hrEdit.photo }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'ذخیره ناموفق بود.');
+        await _hrProfileRequest({ pin: hrEdit.pin, color: hrEdit.color, photo: hrEdit.photo });
         closeEditHrStaffModal();
-        showToast('✅ مشخصات کارمند ذخیره شد.');
+        showToast('✅ رنگ و عکس ذخیره شد.');
         await loadHrStaff();
     } catch (e) {
         status.textContent = '❌ ' + e.message;
@@ -1222,6 +1258,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && hrEdit.staffId) closeEditHrStaffModal();
+    if (e.key === 'Enter' && e.target.id === 'hr-edit-staff-pin') { e.preventDefault(); unlockEditHrStaff(); }
 });
 
 let hrAttendanceRows = [];

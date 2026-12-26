@@ -292,36 +292,36 @@
   </div>
 </div>
 
-<!-- ویرایش کارمند: name, role, own color and photo (see openEditHrStaffModal). -->
+<!-- رنگ و عکس: a staff member's own color and photo, unlocked with their
+     clock-in PIN first (see openEditHrStaffModal / hr.py's /profile). -->
 <div role="dialog" aria-modal="true" aria-labelledby="hr-edit-staff-title" id="editHrStaffModal" class="modal-overlay fixed inset-0 z-[70] hidden flex items-center justify-center p-4">
   <div class="w-full max-w-sm p-6 max-h-full overflow-y-auto" style="background:var(--card-surface);border:1px solid var(--border-color);border-radius:1rem;">
     <div class="flex items-center justify-between mb-4">
-      <h3 id="hr-edit-staff-title" class="text-base font-black" style="color:var(--text-main);">🎨 رنگ و عکس کارمند</h3>
+      <h3 id="hr-edit-staff-title" class="text-base font-black" style="color:var(--text-main);">🎨 رنگ و عکس</h3>
       <button type="button" onclick="closeEditHrStaffModal()" aria-label="بستن" style="color:var(--text-muted);background:none;border:none;cursor:pointer;font-size:1.1rem;">✕</button>
     </div>
-    <div class="hr-edit-photo">
-      <div id="hr-edit-staff-preview"></div>
-      <div class="flex gap-2 flex-wrap justify-center">
-        <label class="hr-button hr-button-accent" style="cursor:pointer;">📷 انتخاب عکس<input type="file" id="hr-edit-staff-photo-input" accept="image/*" class="sr-only" onchange="onHrEditStaffPhoto(this)"></label>
-        <button type="button" id="hr-edit-staff-photo-remove" class="hr-button hidden">حذف عکس</button>
-      </div>
+    <div id="hr-edit-staff-lock">
+      <div class="hr-edit-photo"><div id="hr-edit-staff-lock-avatar"></div><strong id="hr-edit-staff-lock-name" class="text-sm" style="color:var(--text-main);"></strong></div>
+      <p class="text-[11px] my-3 text-center" style="color:var(--text-muted);line-height:1.9;">فقط خود کارمند رنگ و عکسش را انتخاب می‌کند. همان پینی را که برای ثبت ورود/خروج می‌زنید وارد کنید.</p>
+      <label for="hr-edit-staff-pin" class="auth-label">پین ورود/خروج</label>
+      <input type="password" id="hr-edit-staff-pin" inputmode="numeric" maxlength="6" autocomplete="off" class="auth-input en text-center" dir="ltr" style="font-size:1.15rem;letter-spacing:.25rem;" placeholder="••••">
+      <button type="button" onclick="unlockEditHrStaff()" id="hr-edit-staff-unlock" class="w-full mt-4 py-2.5 rounded-xl text-sm font-black transition" style="background:var(--accent);color:var(--btn-text-on-accent);">ادامه</button>
     </div>
-    <div class="mt-4">
-      <span class="auth-label">رنگ</span>
-      <div id="hr-edit-staff-swatches" class="hr-swatches"></div>
-      <button type="button" id="hr-edit-staff-auto" class="hr-chip mt-2">رنگ خودکار</button>
-    </div>
-    <div class="space-y-3 mt-4">
-      <div>
-        <label for="hr-edit-staff-name" class="auth-label">نام کارمند</label>
-        <input type="text" id="hr-edit-staff-name" class="auth-input" maxlength="100" oninput="renderHrEditStaff()">
+    <div id="hr-edit-staff-body" class="hidden">
+      <div class="hr-edit-photo">
+        <div id="hr-edit-staff-preview"></div>
+        <div class="flex gap-2 flex-wrap justify-center">
+          <label class="hr-button hr-button-accent" style="cursor:pointer;">📷 انتخاب عکس<input type="file" id="hr-edit-staff-photo-input" accept="image/*" class="sr-only" onchange="onHrEditStaffPhoto(this)"></label>
+          <button type="button" id="hr-edit-staff-photo-remove" class="hr-button hidden">حذف عکس</button>
+        </div>
       </div>
-      <div>
-        <label for="hr-edit-staff-role" class="auth-label">سمت</label>
-        <input type="text" id="hr-edit-staff-role" class="auth-input" maxlength="100">
+      <div class="mt-4">
+        <span class="auth-label">رنگ</span>
+        <div id="hr-edit-staff-swatches" class="hr-swatches"></div>
+        <button type="button" id="hr-edit-staff-auto" class="hr-chip mt-2">رنگ خودکار</button>
       </div>
+      <button type="button" onclick="saveEditHrStaff()" id="hr-edit-staff-save" class="w-full mt-5 py-2.5 rounded-xl text-sm font-black transition" style="background:var(--accent);color:var(--btn-text-on-accent);">ذخیره</button>
     </div>
-    <button type="button" onclick="saveEditHrStaff()" id="hr-edit-staff-save" class="w-full mt-5 py-2.5 rounded-xl text-sm font-black transition" style="background:var(--accent);color:var(--btn-text-on-accent);">ذخیره</button>
     <p id="hr-edit-staff-status" role="status" class="text-[11px] mt-3" style="color:var(--text-muted);"></p>
   </div>
 </div>
