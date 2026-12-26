@@ -925,22 +925,51 @@ function _hrColorHash(id) {
     return hash;
 }
 function assignHrStaffColors() {
-    hrStaffColors = {};
+    hrStaffColors = hrColorMap(hrStaffList);
+}
+// Colors people chose come first; everyone else gets an automatic one
+// that avoids them.
+function hrColorMap(list) {
+    const colors = {};
     const taken = new Set();
-    [...hrStaffList].sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach(s => {
+    list.forEach(s => {
+        if (HR_COLOR_RE.test(s.color || '')) {
+            colors[String(s.id)] = s.color.toLowerCase();
+            const i = HR_STAFF_COLORS.indexOf(s.color.toLowerCase());
+            if (i >= 0) taken.add(i);
+        }
+    });
+    [...list].filter(s => !colors[String(s.id)])
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach(s => {
+        if (taken.size >= HR_STAFF_COLORS.length) taken.clear();
         let i = _hrColorHash(s.id) % HR_STAFF_COLORS.length;
         for (let n = 0; n < HR_STAFF_COLORS.length && taken.has(i); n++) i = (i + 1) % HR_STAFF_COLORS.length;
         taken.add(i);
-        if (taken.size >= HR_STAFF_COLORS.length) taken.clear();
-        hrStaffColors[String(s.id)] = HR_STAFF_COLORS[i];
+        colors[String(s.id)] = HR_STAFF_COLORS[i];
     });
+    return colors;
 }
+const HR_COLOR_RE = /^#[0-9a-f]{6}$/i;
+const HR_PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 function _hrAvatarColor(id) {
     return hrStaffColors[String(id)] || HR_STAFF_COLORS[_hrColorHash(id) % HR_STAFF_COLORS.length];
 }
+function _hrStaffPhoto(id) {
+    const photo = hrStaffList.find(s => String(s.id) === String(id))?.photo;
+    return HR_PHOTO_RE.test(photo || '') ? photo : '';
+}
+// Dark or light initial on the avatar, whichever reads on the chosen color.
+function _hrInkOn(hex) {
+    const n = parseInt(String(hex).slice(1), 16);
+    const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    return lum > 0.55 ? '#0a0a0a' : '#ffffff';
+}
 function hrAvatar(id, name, size = 36) {
+    const color = _hrAvatarColor(id);
+    const photo = _hrStaffPhoto(id);
+    if (photo) return `<img class="hr-avatar hr-avatar-photo" src="${photo}" alt="" style="width:${size}px;height:${size}px;--ring:${color};">`;
     const initial = (name || '؟').trim().charAt(0) || '؟';
-    return `<span class="hr-avatar" style="width:${size}px;height:${size}px;background:${_hrAvatarColor(id)};">${escapeHtml(initial)}</span>`;
+    return `<span class="hr-avatar" style="width:${size}px;height:${size}px;background:${color};color:${_hrInkOn(color)};">${escapeHtml(initial)}</span>`;
 }
 
 function renderHrStaffList() {
@@ -964,7 +993,7 @@ function renderHrStaffList() {
           <div style="flex:1;min-width:0;">
             <div class="hr-staff-name"><span class="text-xs font-bold truncate" style="color:var(--text-main);">${escapeHtml(s.full_name)}</span><button type="button" class="hr-icon" data-hr-report-staff="${escapeHtml(String(s.id))}" title="گزارش کارکرد ${escapeHtml(s.full_name)}" aria-label="گزارش کارکرد ${escapeHtml(s.full_name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 17v-3m4 3v-6m4 6v-4"/></svg></button></div>
             <div class="text-[10px] truncate" style="color:var(--text-muted);">${escapeHtml(s.role || 'بدون سمت مشخص')}</div>
-            <button type="button" class="hr-schedule-action" data-hr-schedule-staff="${escapeHtml(String(s.id))}">برنامه کاری</button>
+            <span class="hr-staff-links"><button type="button" class="hr-schedule-action" data-hr-schedule-staff="${escapeHtml(String(s.id))}">برنامه کاری</button><button type="button" class="hr-schedule-action" data-hr-edit-staff="${escapeHtml(String(s.id))}">رنگ و عکس</button></span>
           </div>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" style="background:${s.is_active ? 'rgba(52,199,89,.12);color:#34c759' : 'rgba(148,148,148,.15);color:#999'};">${s.is_active ? '● فعال' : '○ غیرفعال'}</span>
           <div class="flex items-center gap-1 shrink-0">
@@ -994,6 +1023,8 @@ document.getElementById('addHrStaffModal').addEventListener('click', function(e)
 document.addEventListener('click', (e) => {
     const reportBtn = e.target.closest('[data-hr-report-staff]');
     if (reportBtn) { openHrReport(reportBtn.dataset.hrReportStaff, reportBtn); return; }
+    const editBtn = e.target.closest('[data-hr-edit-staff]');
+    if (editBtn) { openEditHrStaffModal(editBtn.dataset.hrEditStaff); return; }
     const scheduleBtn = e.target.closest('[data-hr-schedule-staff]');
     if (scheduleBtn) { openHrSchedule(scheduleBtn.dataset.hrScheduleStaff, scheduleBtn); return; }
     const toggleBtn = e.target.closest('[data-hr-toggle-staff]');
@@ -1068,6 +1099,130 @@ async function addHrStaff() {
         btn.disabled = false;
     }
 }
+
+// ── ویرایش کارمند: name, role, own color and photo ─────────────────────
+// The photo is cropped to a square and shrunk to a small JPEG here in the
+// browser, so DeepT-Core only ever stores a few KB per person.
+const hrEdit = { staffId: null, color: '', photo: '' };
+const HR_PHOTO_SIZE = 192;
+
+function openEditHrStaffModal(staffId) {
+    const s = hrStaffList.find(x => String(x.id) === String(staffId));
+    if (!s) return;
+    hrEdit.staffId = String(s.id);
+    hrEdit.color = HR_COLOR_RE.test(s.color || '') ? s.color.toLowerCase() : '';
+    hrEdit.photo = HR_PHOTO_RE.test(s.photo || '') ? s.photo : '';
+    document.getElementById('hr-edit-staff-name').value = s.full_name || '';
+    document.getElementById('hr-edit-staff-role').value = s.role || '';
+    document.getElementById('hr-edit-staff-photo-input').value = '';
+    document.getElementById('hr-edit-staff-status').textContent = '';
+    renderHrEditStaff();
+    document.getElementById('editHrStaffModal').classList.remove('hidden');
+    document.getElementById('hr-edit-staff-name').focus();
+}
+function closeEditHrStaffModal() {
+    document.getElementById('editHrStaffModal').classList.add('hidden');
+    hrEdit.staffId = null;
+}
+function renderHrEditStaff() {
+    const auto = hrColorMap(hrStaffList.map(x => String(x.id) === hrEdit.staffId ? { ...x, color: '' } : x))[hrEdit.staffId];
+    const shown = hrEdit.color || auto;
+    const preview = document.getElementById('hr-edit-staff-preview');
+    const name = document.getElementById('hr-edit-staff-name').value;
+    preview.innerHTML = hrEdit.photo
+        ? `<img src="${hrEdit.photo}" alt="" class="hr-avatar hr-avatar-photo" style="width:88px;height:88px;--ring:${shown};">`
+        : `<span class="hr-avatar" style="width:88px;height:88px;font-size:34px;background:${shown};color:${_hrInkOn(shown)};">${escapeHtml((name || '؟').trim().charAt(0) || '؟')}</span>`;
+    document.getElementById('hr-edit-staff-photo-remove').classList.toggle('hidden', !hrEdit.photo);
+    document.getElementById('hr-edit-staff-swatches').innerHTML = HR_STAFF_COLORS.map(c =>
+        `<button type="button" class="hr-swatch${hrEdit.color === c ? ' active' : ''}" style="background:${c};" data-hr-swatch="${c}" aria-label="رنگ ${c}" aria-pressed="${hrEdit.color === c}"></button>`).join('')
+        + `<label class="hr-swatch hr-swatch-custom${hrEdit.color && !HR_STAFF_COLORS.includes(hrEdit.color) ? ' active' : ''}" title="رنگ دلخواه" style="${hrEdit.color && !HR_STAFF_COLORS.includes(hrEdit.color) ? `background:${hrEdit.color};` : ''}"><input type="color" id="hr-edit-staff-custom-color" value="${shown}" aria-label="رنگ دلخواه">🎨</label>`;
+    document.getElementById('hr-edit-staff-auto').classList.toggle('active', !hrEdit.color);
+}
+function _hrLoadImage(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('این فایل تصویر قابل خواندن نیست.')); };
+        img.src = url;
+    });
+}
+async function hrPhotoFromFile(file) {
+    if (!file.type.startsWith('image/')) throw new Error('لطفاً یک فایل تصویر انتخاب کنید.');
+    if (file.size > 15 * 1024 * 1024) throw new Error('حجم عکس خیلی زیاد است (حداکثر ۱۵ مگابایت).');
+    const img = await _hrLoadImage(file);
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    if (!side) throw new Error('این فایل تصویر قابل خواندن نیست.');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = HR_PHOTO_SIZE;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, HR_PHOTO_SIZE, HR_PHOTO_SIZE);
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, HR_PHOTO_SIZE, HR_PHOTO_SIZE);
+    for (const quality of [0.85, 0.7, 0.55]) {
+        const data = canvas.toDataURL('image/jpeg', quality);
+        if (data.length <= 100000) return data;
+    }
+    throw new Error('فشرده‌سازی عکس ناموفق بود.');
+}
+async function onHrEditStaffPhoto(input) {
+    const status = document.getElementById('hr-edit-staff-status');
+    const file = input.files && input.files[0];
+    if (!file) return;
+    status.textContent = 'در حال آماده‌سازی عکس…';
+    try {
+        hrEdit.photo = await hrPhotoFromFile(file);
+        status.textContent = '';
+        renderHrEditStaff();
+    } catch (e) {
+        status.textContent = '❌ ' + e.message;
+    } finally {
+        input.value = '';
+    }
+}
+async function saveEditHrStaff() {
+    const status = document.getElementById('hr-edit-staff-status');
+    const btn = document.getElementById('hr-edit-staff-save');
+    const full_name = document.getElementById('hr-edit-staff-name').value.trim();
+    if (!full_name) { status.textContent = 'نام کارمند را وارد کنید.'; return; }
+    const role = document.getElementById('hr-edit-staff-role').value.trim();
+    const staffId = hrEdit.staffId;
+    btn.disabled = true;
+    status.textContent = 'در حال ذخیره…';
+    try {
+        const res = await fetch(`${CORE}/hr/staff/${encodeURIComponent(staffId)}`, {
+            method: 'PATCH',
+            headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ full_name, role, color: hrEdit.color, photo: hrEdit.photo }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'ذخیره ناموفق بود.');
+        closeEditHrStaffModal();
+        showToast('✅ مشخصات کارمند ذخیره شد.');
+        await loadHrStaff();
+    } catch (e) {
+        status.textContent = '❌ ' + e.message;
+    } finally {
+        btn.disabled = false;
+    }
+}
+document.addEventListener('click', e => {
+    if (!hrEdit.staffId) return;
+    const swatch = e.target.closest('[data-hr-swatch]');
+    if (swatch) { hrEdit.color = swatch.dataset.hrSwatch; renderHrEditStaff(); return; }
+    if (e.target.closest('#hr-edit-staff-auto')) { hrEdit.color = ''; renderHrEditStaff(); return; }
+    if (e.target.closest('#hr-edit-staff-photo-remove')) { hrEdit.photo = ''; renderHrEditStaff(); return; }
+    if (e.target.id === 'editHrStaffModal') closeEditHrStaffModal();
+});
+document.addEventListener('change', e => {
+    if (e.target.id === 'hr-edit-staff-custom-color' && HR_COLOR_RE.test(e.target.value)) {
+        hrEdit.color = e.target.value.toLowerCase();
+        renderHrEditStaff();
+    }
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && hrEdit.staffId) closeEditHrStaffModal();
+});
 
 let hrAttendanceRows = [];
 let hrTimesheetFilter = '';

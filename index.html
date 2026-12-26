@@ -292,6 +292,40 @@
   </div>
 </div>
 
+<!-- ویرایش کارمند: name, role, own color and photo (see openEditHrStaffModal). -->
+<div role="dialog" aria-modal="true" aria-labelledby="hr-edit-staff-title" id="editHrStaffModal" class="modal-overlay fixed inset-0 z-[70] hidden flex items-center justify-center p-4">
+  <div class="w-full max-w-sm p-6 max-h-full overflow-y-auto" style="background:var(--card-surface);border:1px solid var(--border-color);border-radius:1rem;">
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="hr-edit-staff-title" class="text-base font-black" style="color:var(--text-main);">🎨 رنگ و عکس کارمند</h3>
+      <button type="button" onclick="closeEditHrStaffModal()" aria-label="بستن" style="color:var(--text-muted);background:none;border:none;cursor:pointer;font-size:1.1rem;">✕</button>
+    </div>
+    <div class="hr-edit-photo">
+      <div id="hr-edit-staff-preview"></div>
+      <div class="flex gap-2 flex-wrap justify-center">
+        <label class="hr-button hr-button-accent" style="cursor:pointer;">📷 انتخاب عکس<input type="file" id="hr-edit-staff-photo-input" accept="image/*" class="sr-only" onchange="onHrEditStaffPhoto(this)"></label>
+        <button type="button" id="hr-edit-staff-photo-remove" class="hr-button hidden">حذف عکس</button>
+      </div>
+    </div>
+    <div class="mt-4">
+      <span class="auth-label">رنگ</span>
+      <div id="hr-edit-staff-swatches" class="hr-swatches"></div>
+      <button type="button" id="hr-edit-staff-auto" class="hr-chip mt-2">رنگ خودکار</button>
+    </div>
+    <div class="space-y-3 mt-4">
+      <div>
+        <label for="hr-edit-staff-name" class="auth-label">نام کارمند</label>
+        <input type="text" id="hr-edit-staff-name" class="auth-input" maxlength="100" oninput="renderHrEditStaff()">
+      </div>
+      <div>
+        <label for="hr-edit-staff-role" class="auth-label">سمت</label>
+        <input type="text" id="hr-edit-staff-role" class="auth-input" maxlength="100">
+      </div>
+    </div>
+    <button type="button" onclick="saveEditHrStaff()" id="hr-edit-staff-save" class="w-full mt-5 py-2.5 rounded-xl text-sm font-black transition" style="background:var(--accent);color:var(--btn-text-on-accent);">ذخیره</button>
+    <p id="hr-edit-staff-status" role="status" class="text-[11px] mt-3" style="color:var(--text-muted);"></p>
+  </div>
+</div>
+
 <!-- ── HR clock in/out PIN pad -- office accounts only (see hr.py). No
      staff login of their own: whichever staff member is physically at
      this already-logged-in office's screen enters their own PIN, same as

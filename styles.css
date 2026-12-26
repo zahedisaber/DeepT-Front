@@ -1262,3 +1262,15 @@ footer {
     .hr-shift-times { justify-content: flex-start; }
     .hr-shift-span { min-width: 0; text-align: right; }
 }
+
+/* ── HR: chosen colors and photos ─────────────────────────────────────── */
+.hr-avatar-photo { object-fit: cover; background: var(--bg-main); box-shadow: 0 0 0 2px var(--ring); }
+.hr-staff-links { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+.hr-edit-photo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hr-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.hr-swatch { position: relative; width: 30px; height: 30px; border-radius: 999px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+.hr-swatch.active { border-color: var(--text-main); box-shadow: 0 0 0 2px var(--card-surface-solid, var(--bg-main)) inset; }
+.hr-swatch-custom { background: var(--bg-main); border: 1px dashed var(--border-subtle); overflow: hidden; }
+.hr-swatch-custom.active { border: 2px solid var(--text-main); }
+.hr-swatch-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.hr-swatch:focus-visible, .hr-swatch-custom:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
