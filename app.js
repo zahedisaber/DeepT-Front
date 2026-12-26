@@ -4750,7 +4750,10 @@ const OFFICE_JOB_TYPE_FA = { tayidi: 'تاییدی', gheyr_tayidi: 'غیرتای
 // client-side-only (localStorage) convention as WORK_ORDER_TYPE_FA's
 // schedule colors above. Read live by renderActivityListPage()'s dot and
 // the legend spans (see refreshOfficeJobColorUI()).
-const OFFICE_JOB_TYPE_DEFAULT_COLORS = { tayidi: '#a78bfa', gheyr_tayidi: '#2dd4bf', motafarreghe: '#f59e0b' };
+// تاییدی is green here AND in برنامه (WORK_ORDER_TYPE_FA.TAYIDI) -- one shared
+// color, kept in step by syncTayidiColor() below, so the same green never
+// means تاییدی on one page and غیرتاییدی on another.
+const OFFICE_JOB_TYPE_DEFAULT_COLORS = { tayidi: '#22c55e', gheyr_tayidi: '#fb923c', motafarreghe: '#94a3b8' };
 let OFFICE_JOB_TYPE_COLORS = { ...OFFICE_JOB_TYPE_DEFAULT_COLORS };
 // Declared up here (not next to renderOfficeJobPie() below, where it's
 // actually used) because refreshOfficeJobColorUI() -- which reads it --
@@ -4794,6 +4797,7 @@ function refreshOfficeJobColorUI() {
 
 function setOfficeJobTypeColor(type, color) {
     if (!OFFICE_JOB_TYPE_DEFAULT_COLORS[type]) return;
+    if (type === 'tayidi') { setScheduleTypeColor('TAYIDI', color); return; }
     OFFICE_JOB_TYPE_COLORS[type] = color;
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(OFFICE_JOB_TYPE_COLORS_STORAGE_KEY) || '{}'); } catch (e) { /* start fresh */ }
@@ -4803,7 +4807,8 @@ function setOfficeJobTypeColor(type, color) {
 }
 
 function resetOfficeJobTypeColors() {
-    Object.keys(OFFICE_JOB_TYPE_DEFAULT_COLORS).forEach(type => {
+    // تاییدی belongs to برنامه's color (see syncTayidiColor); reset that one there.
+    Object.keys(OFFICE_JOB_TYPE_DEFAULT_COLORS).filter(type => type !== 'tayidi').forEach(type => {
         OFFICE_JOB_TYPE_COLORS[type] = OFFICE_JOB_TYPE_DEFAULT_COLORS[type];
         const input = document.getElementById('oj-color-' + type);
         if (input) input.value = OFFICE_JOB_TYPE_DEFAULT_COLORS[type];
@@ -5021,7 +5026,7 @@ function renderOfficeJobRows(rows) {
             <td class="py-2 px-2" style="color:var(--text-main);">${escapeHtml(r.client_name || '—')}</td>
             <td class="py-2 px-2" style="color:var(--text-main);">${escapeHtml(OFFICE_JOB_TYPE_FA[r.job_type] || r.job_type)}</td>
             <td class="py-2 px-2" style="color:var(--text-main);">${escapeHtml(r.description || '—')}</td>
-            <td class="py-2 px-2" style="color:var(--text-muted);">${escapeHtml(formatOfficeJobQuantities(r))}</td>
+            <td class="py-2 px-2" style="color:var(--text-muted);">${escapeHtml(formatOfficeJobQuantities(r))}${r.sanam_stamp_number ? ` <span class="status-pill" title="همین کار در سنام هم ثبت شده" style="color:#38bdf8;background:#38bdf81f;">سنام ✓ تمبر ${escapeHtml(String(r.sanam_stamp_number))}</span>` : ''}</td>
             <td class="py-2 px-2 text-left">${actionCell}</td>
         </tr>
         `;
@@ -5707,6 +5712,122 @@ function updateActivityBulkBar() {
 }
 
 // Re-fetches just the jobs/sanam_documents for the open client and
+// ── Linking Sanam-imported works to the same works entered by hand ──────
+// (DeepT-Core's sanam_links.py). An office that both enters works in عملکرد
+// and imports the Sanam Excel would otherwise see each work twice, with the
+// Sanam copy stuck at «فاکتور نشده» after the hand-entered copy is invoiced.
+let lastClientLinkableJobs = [];
+
+async function _sanamLinkRequest(method, path, body) {
+    const res = await fetch(`${CORE}/office-jobs/${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'خطای سرور');
+    return data;
+}
+
+function openSanamLinkPicker(sanamDocId) {
+    const doc = lastActivityRows.find(r => r.type === 'sanam' && r.id === sanamDocId);
+    if (!doc) return;
+    document.getElementById('sanamLinkPicker')?.remove();
+    const jobs = [...lastClientLinkableJobs].sort((a, b) => {
+        const docDay = new Date(any_date_iso(doc.date));
+        const gap = j => Math.abs(new Date(String(j.job_date).slice(0, 10)) - docDay) || 0;
+        return gap(a) - gap(b);
+    });
+    const wrap = document.createElement('div');
+    wrap.id = 'sanamLinkPicker';
+    wrap.className = 'modal-overlay fixed inset-0 z-[80] flex items-center justify-center p-4';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.innerHTML = `
+      <div class="w-full max-w-md p-5 max-h-full overflow-y-auto" style="background:var(--card-surface);border:1px solid var(--border-color);border-radius:1rem;">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-black" style="color:var(--text-main);">🔗 این کار سنام همان کدام کار دستی است؟</h3>
+          <button type="button" data-sanam-picker-close aria-label="بستن" style="color:var(--text-muted);background:none;border:none;cursor:pointer;font-size:1.1rem;">✕</button>
+        </div>
+        <p class="text-[11px] mb-3" style="color:var(--text-muted);line-height:1.9;">کار سنام: <b style="color:var(--text-main);">${escapeHtml(doc.title || '—')}</b> · ${escapeHtml(formatIsoAsJalaliDisplay(any_date_iso(doc.date)) || String(doc.date || '').slice(0, 10))}<br>بعد از وصل شدن، این کار فقط یک بار شمرده می‌شود و فاکتورِ کار دستی را دنبال می‌کند.</p>
+        <div class="flex flex-col gap-2">
+          ${jobs.map(j => `<button type="button" data-sanam-pick-job="${escapeHtml(j.id)}" class="text-right p-2.5 rounded-lg text-xs" style="background:var(--bg-main);border:1px solid var(--border-subtle);color:var(--text-main);cursor:pointer;">
+              <b>${escapeHtml(j.description || OFFICE_JOB_TYPE_FA[j.job_type] || 'ترجمه')}</b>
+              <span style="color:var(--text-muted);"> · ${escapeHtml(OFFICE_JOB_TYPE_FA[j.job_type] || '')} · ${escapeHtml(formatIsoAsJalaliDisplay(String(j.job_date || '').slice(0, 10)) || '')}</span>
+              ${j.invoice_id ? '<span class="status-pill" style="color:#4ade80;background:#4ade801f;">فاکتور شده</span>' : ''}
+            </button>`).join('')}
+        </div>
+        <p id="sanamLinkPickerStatus" role="status" class="text-[11px] mt-3" style="color:#f87171;"></p>
+      </div>`;
+    wrap.dataset.sanamDoc = sanamDocId;
+    document.body.appendChild(wrap);
+}
+
+// Sanam's request_date is Shamsi ("1405/09/10"); everything else is ISO.
+function any_date_iso(value) {
+    const v = String(value || '');
+    if (/^\d{4}\/\d{1,2}\/\d{1,2}/.test(v)) {
+        const [jy, jm, jd] = v.split(/[\s/]/).slice(0, 3).map(Number);
+        try { return fmtWeekISO(jalaliToGregorian(jy, jm, jd)); } catch (e) { return ''; }
+    }
+    return v.slice(0, 10);
+}
+
+async function linkSanamToJob(sanamDocId, jobId) {
+    try {
+        await _sanamLinkRequest('POST', 'sanam-links', { sanam_document_id: sanamDocId, office_job_id: jobId });
+        document.getElementById('sanamLinkPicker')?.remove();
+        showToast('✅ کار سنام به کار دستی وصل شد.');
+        await _refetchClientActivity(currentClientDetailId);
+    } catch (e) {
+        const status = document.getElementById('sanamLinkPickerStatus');
+        if (status) status.textContent = '❌ ' + e.message;
+    }
+}
+
+async function unlinkSanamDoc(sanamDocId) {
+    if (!confirm('این کار سنام از کار دستی جدا شود؟ دوباره جداگانه «فاکتور نشده» نشان داده می‌شود.')) return;
+    try {
+        await _sanamLinkRequest('DELETE', `sanam-links/${encodeURIComponent(sanamDocId)}`);
+        showToast('کار سنام جدا شد.');
+        await _refetchClientActivity(currentClientDetailId);
+    } catch (e) {
+        showToast('❌ ' + e.message);
+    }
+}
+
+// Links every clear pair (same client, matching date and document) for one
+// client, or for the whole office when clientId is empty.
+async function autoMatchSanam(clientId, btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const q = clientId ? `?client_id=${encodeURIComponent(clientId)}` : '';
+        const r = await _sanamLinkRequest('POST', `sanam-match${q}`);
+        showToast(r.linked
+            ? `✅ ${toPersianDigits(r.linked)} کار سنام به کار دستی‌اش وصل شد${r.unmatched ? ` · ${toPersianDigits(r.unmatched)} مورد نامشخص ماند (با 🔗 دستی وصل کنید)` : ''}.`
+            : (r.unmatched ? `جفت مطمئنی پیدا نشد · ${toPersianDigits(r.unmatched)} کار سنام را می‌توانید با 🔗 دستی وصل کنید.` : 'کار سنامِ وصل‌نشده‌ای نیست.'));
+        if (clientId) await _refetchClientActivity(clientId);
+        else { await loadOfficeJobsStats(); if (typeof loadOfficeIncome === 'function') loadOfficeIncome(); }
+    } catch (e) {
+        showToast('❌ ' + e.message);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+document.addEventListener('click', e => {
+    const link = e.target.closest('[data-sanam-link]');
+    if (link) { openSanamLinkPicker(link.dataset.sanamLink); return; }
+    const unlink = e.target.closest('[data-sanam-unlink]');
+    if (unlink) { e.stopPropagation(); unlinkSanamDoc(unlink.dataset.sanamUnlink); return; }
+    const pick = e.target.closest('[data-sanam-pick-job]');
+    if (pick) { linkSanamToJob(pick.closest('#sanamLinkPicker').dataset.sanamDoc, pick.dataset.sanamPickJob); return; }
+    if (e.target.closest('[data-sanam-picker-close]') || e.target.id === 'sanamLinkPicker') document.getElementById('sanamLinkPicker')?.remove();
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('sanamLinkPicker')?.remove();
+});
+
 // re-renders the activity list -- unlike openClientDetail/openClientProfile,
 // this leaves invoiceDraft untouched (aside from whatever the caller already
 // removed/updated), so an unrelated manually-typed draft row or a still-
@@ -5876,7 +5997,13 @@ function renderClientActivityList(sanamDocs, officeJobs) {
     if (!box) return;
 
     const rows = [];
-    (sanamDocs || []).forEach(d => {
+    // A Sanam row linked to a hand-entered office job (DeepT-Core's
+    // sanam_links.py) is the same work: shown once, as that job, with the
+    // Sanam stamp number and an unlink button.
+    const linkedByJob = {};
+    (sanamDocs || []).forEach(d => { if (d.office_job_id) linkedByJob[d.office_job_id] = d; });
+    lastClientLinkableJobs = (officeJobs || []).filter(j => !linkedByJob[j.id] && j.job_type !== 'motafarreghe');
+    (sanamDocs || []).filter(d => !d.office_job_id).forEach(d => {
         rows.push({
             type: 'sanam', id: d.id, date: d.request_date || d.created_at,
             title: d.description, copies: d.copies || 1,
@@ -5897,6 +6024,7 @@ function renderClientActivityList(sanamDocs, officeJobs) {
             title: j.description || OFFICE_JOB_TYPE_FA[j.job_type] || 'ترجمه',
             jobKind: j.job_type, price: estimateOfficeJobPrice(j),
             checkable: !j.invoice_id, billed: !!j.invoice_id,
+            sanamDoc: linkedByJob[j.id] || null,
             priceCatalogItemId: j.price_catalog_item_id, baseQuantity: j.base_quantity,
             extraQuantities: j.extra_quantities, mohrQuantity: j.mohr_quantity,
         });
@@ -5952,9 +6080,15 @@ function renderActivityListPage() {
         const rowKey = activityRowKey(r.type, r.id);
         const checked = checkedActivityKeys.has(rowKey) || isActivityInDraft(rowKey);
         const st = r.billed ? { text: 'فاکتور شده', color: '#4ade80' } : null;
+        const sanamLinkTag = r.sanamDoc
+            ? ` <span class="status-pill" title="همین کار در سنام هم ثبت شده" style="color:#38bdf8;background:#38bdf81f;">سنام ✓ ${r.sanamDoc.stamp_number ? 'تمبر ' + escapeHtml(String(r.sanamDoc.stamp_number)) : ''}<button type="button" data-sanam-unlink="${escapeHtml(r.sanamDoc.id)}" title="جدا کردن از کار سنام" style="margin-inline-start:4px;background:none;border:none;color:inherit;cursor:pointer;font-weight:900;">×</button></span>`
+            : '';
+        const linkBtn = r.type === 'sanam' && !r.billed && lastClientLinkableJobs.length
+            ? ` <button type="button" data-sanam-link="${escapeHtml(r.id)}" class="status-pill" title="این کار قبلاً دستی در عملکرد ثبت شده" style="color:var(--accent);background:var(--bg-main);border:1px solid var(--border-subtle);cursor:pointer;">🔗 همان کار دستی</button>`
+            : '';
         const idBadge = r.type === 'office_job'
-            ? `<span style="color:var(--text-muted);font-size:.65rem;">${escapeHtml(OFFICE_JOB_TYPE_FA[r.jobKind] || r.jobKind)}</span>`
-            : (r.trackingCode ? `<span class="en" style="color:var(--text-muted);font-size:.65rem;">کد پیگیری ${escapeHtml(r.trackingCode)}</span>` : '');
+            ? `<span style="color:var(--text-muted);font-size:.65rem;">${escapeHtml(OFFICE_JOB_TYPE_FA[r.jobKind] || r.jobKind)}</span>${sanamLinkTag}`
+            : (r.trackingCode ? `<span class="en" style="color:var(--text-muted);font-size:.65rem;">کد پیگیری ${escapeHtml(r.trackingCode)}</span>` : '') + linkBtn;
         const dateStr = r.date ? escapeHtml(String(r.date).slice(0, 10)) : '—';
         const dotTitle = r.type === 'sanam' ? 'وارد شده از سنام' : (r.type === 'office_job' ? (OFFICE_JOB_TYPE_FA[r.jobKind] || 'عملکرد') : 'ردیف دستی');
         const checkboxEl = `<input type="checkbox" ${checked ? 'checked' : ''} ${r.checkable ? '' : 'disabled'}
@@ -6790,9 +6924,9 @@ document.addEventListener('click', (e) => {
 // table).
 // ═══════════════════════════════════════════════════════════════════════
 const WORK_ORDER_TYPE_FA = {
-    TAYIDI:        { text: 'تاییدی',     color: '#38bdf8' },
+    TAYIDI:        { text: 'تاییدی',     color: '#22c55e' },
     MEHR_MOTARJEM: { text: 'مهر مترجم',  color: '#c084fc' },
-    TASK:          { text: 'یادداشت',    color: '#2dd4bf' },
+    TASK:          { text: 'یادداشت',    color: '#94a3b8' },
 };
 // A translator's own color choice for each type, kept client-side only
 // (localStorage, per browser) -- these are a display preference, not data,
@@ -6802,7 +6936,7 @@ const WORK_ORDER_TYPE_FA = {
 // refreshScheduleOrderTypeBtns, and the schedule render functions below),
 // so overwriting the color here and re-running those is enough to repaint
 // everything -- no separate "custom color" plumbing needed anywhere else.
-const WORK_ORDER_TYPE_DEFAULT_COLORS = { TAYIDI: '#38bdf8', MEHR_MOTARJEM: '#c084fc', TASK: '#2dd4bf' };
+const WORK_ORDER_TYPE_DEFAULT_COLORS = { TAYIDI: '#22c55e', MEHR_MOTARJEM: '#c084fc', TASK: '#94a3b8' };
 const SCHEDULE_TYPE_COLORS_STORAGE_KEY = 'deept_schedule_type_colors';
 
 function loadScheduleTypeColorOverrides() {
@@ -6816,6 +6950,15 @@ function loadScheduleTypeColorOverrides() {
     } catch (e) { /* corrupt/blocked storage -- just keep the defaults */ }
 }
 loadScheduleTypeColorOverrides();
+
+// عملکرد's تاییدی always shows برنامه's تاییدی color (see OFFICE_JOB_TYPE_DEFAULT_COLORS).
+function syncTayidiColor() {
+    OFFICE_JOB_TYPE_COLORS.tayidi = WORK_ORDER_TYPE_FA.TAYIDI.color;
+    const input = document.getElementById('oj-color-tayidi');
+    if (input) input.value = OFFICE_JOB_TYPE_COLORS.tayidi;
+    refreshOfficeJobColorUI();
+}
+syncTayidiColor();
 
 function refreshAllScheduleTypeColorUI() {
     setScheduleTypeFilter(scheduleTypeFilter);
@@ -6831,6 +6974,7 @@ function setScheduleTypeColor(type, color) {
     saved[type] = color;
     try { localStorage.setItem(SCHEDULE_TYPE_COLORS_STORAGE_KEY, JSON.stringify(saved)); } catch (e) { /* private window etc -- color still applies this session */ }
     refreshAllScheduleTypeColorUI();
+    if (type === 'TAYIDI') syncTayidiColor();
 }
 
 function resetScheduleTypeColors() {
@@ -6841,6 +6985,7 @@ function resetScheduleTypeColors() {
     });
     try { localStorage.removeItem(SCHEDULE_TYPE_COLORS_STORAGE_KEY); } catch (e) { /* ignore */ }
     refreshAllScheduleTypeColorUI();
+    syncTayidiColor();
 }
 
 function toggleScheduleColorPicker() {
