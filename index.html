@@ -2302,7 +2302,21 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
                 <div class="relative hr-date"><label for="hr-attendance-from-display">از (شمسی)</label><input type="hidden" id="hr-attendance-from" onchange="loadHrAttendance()"><input type="text" readonly id="hr-attendance-from-display" class="auth-input" onclick="toggleJalaliCalendar('hr-attendance-from')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleJalaliCalendar('hr-attendance-from')}" aria-haspopup="dialog"><div id="hr-attendance-from-calendar" class="hidden hr-calendar" role="dialog" aria-label="انتخاب تاریخ شمسی"></div></div>
                 <div class="relative hr-date"><label for="hr-attendance-to-display">تا (شمسی)</label><input type="hidden" id="hr-attendance-to" onchange="loadHrAttendance()"><input type="text" readonly id="hr-attendance-to-display" class="auth-input" onclick="toggleJalaliCalendar('hr-attendance-to')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleJalaliCalendar('hr-attendance-to')}" aria-haspopup="dialog"><div id="hr-attendance-to-calendar" class="hidden hr-calendar" role="dialog" aria-label="انتخاب تاریخ شمسی"></div></div>
             </div>
-            <div id="hr-attendance-list" class="flex flex-col gap-2"></div>
+            <div id="hr-attendance-legend" class="hr-legend" aria-label="نمایش تردد هر کارمند"></div>
+            <div id="hr-attendance-list" class="flex flex-col gap-3"></div>
+        </div>
+
+        <div class="workspace-panel p-6" id="hr-leave-panel">
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+                <h4 class="text-sm font-black flex items-center gap-1.5" style="color:var(--text-main);">🌴 مانده مرخصی</h4>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="hr-leave-lock" class="text-[11px]"></span>
+                    <label class="text-[11px] flex items-center gap-1" style="color:var(--text-muted);">سال <select id="hr-leave-year" class="auth-input" style="width:auto;padding-top:6px;padding-bottom:6px;" onchange="loadHrLeaveBalances()"></select></label>
+                </div>
+            </div>
+            <p class="text-[11px] mb-4" style="color:var(--text-muted);line-height:1.9;">سهمیهٔ سالانهٔ هر کارمند هر سال اول فروردین از نو شروع می‌شود. مرخصی‌هایی که در «تعطیلی دفتر و مرخصی روزانه» ثبت می‌کنید از آن کم می‌شود؛ مرخصی ساعتی به نسبت ساعت کاری همان روز (و تعطیلی کل دفتر از سهمیه کسی کم نمی‌شود).</p>
+            <div id="hr-leave-list" class="hr-leave-grid"></div>
+            <p id="hr-leave-status" role="status" class="hr-note" style="margin:8px 0 0;"></p>
         </div>
         <details id="hr-days-off-admin" class="workspace-panel p-6" ontoggle="if(this.open) loadHrDaysOff()">
             <summary class="text-sm font-bold">تعطیلی دفتر و مرخصی روزانه</summary>

@@ -854,7 +854,7 @@ async function loadHrSettings() {
         setHrDate('hr-attendance-to', _tehranDateString(today));
         setHrDate('hr-attendance-from', _tehranDateString(twoWeeksAgo));
     }
-    await Promise.all([loadHrLocation(), loadHrStaff(), loadHrAttendance()]);
+    await Promise.all([loadHrLocation(), loadHrStaff(), loadHrAttendance(), loadHrLeaveBalances()]);
 }
 
 async function loadHrLocation() {
@@ -903,18 +903,44 @@ async function loadHrStaff() {
     } catch (e) {
         hrStaffList = [];
     }
+    if (!Array.isArray(hrStaffList)) hrStaffList = [];
+    assignHrStaffColors();
     renderHrStaffList();
+    renderHrAttendanceList(hrAttendanceRows);
+    renderHrPresentNow(hrAttendanceRows.filter(r => !r.clock_out));
+    renderHrLeaveBalances();
     if (document.getElementById('hr-days-off-admin').open) initHrDaysOff();
 }
 
-// Small fixed palette (not random) so a staff member's avatar color stays
-// stable across re-renders -- picked by a cheap hash of their id, not
-// insertion order, so it doesn't shift as other staff are added/removed.
-const HR_AVATAR_COLORS = ['#00d4ff', '#c084fc', '#34c759', '#f59e0b', '#f87171', '#38bdf8'];
-function _hrAvatarColor(id) {
+// Every staff member gets their own color, used for their avatar, their
+// timesheet rows and their leave card. Picked by a hash of their id (so it
+// doesn't shift when someone else is added), then moved to the next free
+// color if an earlier-hired colleague already has it -- two people only
+// share a color once there are more staff than colors.
+const HR_STAFF_COLORS = ['#22d3ee', '#a78bfa', '#4ade80', '#fbbf24', '#fb7185', '#60a5fa', '#f472b6', '#a3e635', '#fb923c', '#2dd4bf'];
+let hrStaffColors = {};
+function _hrColorHash(id) {
     let hash = 0;
     for (const ch of String(id)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-    return HR_AVATAR_COLORS[hash % HR_AVATAR_COLORS.length];
+    return hash;
+}
+function assignHrStaffColors() {
+    hrStaffColors = {};
+    const taken = new Set();
+    [...hrStaffList].sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach(s => {
+        let i = _hrColorHash(s.id) % HR_STAFF_COLORS.length;
+        for (let n = 0; n < HR_STAFF_COLORS.length && taken.has(i); n++) i = (i + 1) % HR_STAFF_COLORS.length;
+        taken.add(i);
+        if (taken.size >= HR_STAFF_COLORS.length) taken.clear();
+        hrStaffColors[String(s.id)] = HR_STAFF_COLORS[i];
+    });
+}
+function _hrAvatarColor(id) {
+    return hrStaffColors[String(id)] || HR_STAFF_COLORS[_hrColorHash(id) % HR_STAFF_COLORS.length];
+}
+function hrAvatar(id, name, size = 36) {
+    const initial = (name || '؟').trim().charAt(0) || '؟';
+    return `<span class="hr-avatar" style="width:${size}px;height:${size}px;background:${_hrAvatarColor(id)};">${escapeHtml(initial)}</span>`;
 }
 
 function renderHrStaffList() {
@@ -932,9 +958,9 @@ function renderHrStaffList() {
         const row = document.createElement('div');
         row.className = 'flex items-center gap-3 p-3 rounded-xl transition';
         row.style.cssText = `background:var(--bg-main);border:1px solid var(--border-subtle);opacity:${s.is_active ? '1' : '.6'};`;
-        const initial = (s.full_name || '؟').trim().charAt(0) || '؟';
+        row.style.borderInlineStart = `4px solid ${_hrAvatarColor(s.id)}`;
         row.innerHTML = `
-          <div class="w-9 h-9 rounded-full flex items-center justify-center font-black text-sm shrink-0" style="background:${_hrAvatarColor(s.id)};color:#0a0a0a;">${escapeHtml(initial)}</div>
+          ${hrAvatar(s.id, s.full_name, 36)}
           <div style="flex:1;min-width:0;">
             <div class="hr-staff-name"><span class="text-xs font-bold truncate" style="color:var(--text-main);">${escapeHtml(s.full_name)}</span><button type="button" class="hr-icon" data-hr-report-staff="${escapeHtml(String(s.id))}" title="گزارش کارکرد ${escapeHtml(s.full_name)}" aria-label="گزارش کارکرد ${escapeHtml(s.full_name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 17v-3m4 3v-6m4 6v-4"/></svg></button></div>
             <div class="text-[10px] truncate" style="color:var(--text-muted);">${escapeHtml(s.role || 'بدون سمت مشخص')}</div>
@@ -1043,6 +1069,11 @@ async function addHrStaff() {
     }
 }
 
+let hrAttendanceRows = [];
+let hrTimesheetFilter = '';
+// Longer than this usually means a forgotten clock-out.
+const HR_LONG_SHIFT_MINUTES = 14 * 60;
+
 async function loadHrAttendance() {
     const from = document.getElementById('hr-attendance-from').value;
     const to = document.getElementById('hr-attendance-to').value;
@@ -1055,19 +1086,33 @@ async function loadHrAttendance() {
     if (to) params.set('to', `${to}T23:59:59`);
     try {
         const res = await fetch(`${CORE}/hr/attendance?${params}`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
+        if (!res.ok) throw new Error();
         const rows = await res.json();
-        renderHrAttendanceList(rows);
-        // "Present now" is just this same result set filtered down to
-        // still-open records (no clock_out yet) -- no second round trip.
-        // Someone who clocked in before the selected "از" date won't show
-        // here, but the date range defaults to the last two weeks (see
-        // loadHrSettings()), which comfortably covers any forgotten
-        // clock-out.
-        renderHrPresentNow(rows.filter(r => !r.clock_out));
+        hrAttendanceRows = Array.isArray(rows) ? rows : [];
     } catch (e) {
-        renderHrAttendanceList([]);
-        renderHrPresentNow([]);
+        hrAttendanceRows = [];
     }
+    renderHrAttendanceList(hrAttendanceRows);
+    // "Present now" is just this same result set filtered down to
+    // still-open records (no clock_out yet) -- no second round trip.
+    // Someone who clocked in before the selected "از" date won't show
+    // here, but the date range defaults to the last two weeks (see
+    // loadHrSettings()), which comfortably covers any forgotten
+    // clock-out.
+    renderHrPresentNow(hrAttendanceRows.filter(r => !r.clock_out));
+}
+
+const _HR_CLOCK_FMT = new Intl.DateTimeFormat('fa-IR', { timeZone: HR_TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function hrClock(iso) { return _HR_CLOCK_FMT.format(new Date(iso)); }
+function hrWeekdayName(iso) { return HR_WEEKDAYS[(new Date(`${iso}T12:00:00`).getDay() + 1) % 7]; }
+function hrSpanText(minutes) {
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    if (!h) return `${toPersianDigits(m)} دقیقه`;
+    return m ? `${toPersianDigits(h)} ساعت و ${toPersianDigits(m)} دقیقه` : `${toPersianDigits(h)} ساعت`;
+}
+function hrRecordMinutes(r, now = Date.now()) {
+    const end = r.clock_out ? new Date(r.clock_out).getTime() : now;
+    return Math.max(0, Math.floor((end - new Date(r.clock_in).getTime()) / 60000));
 }
 
 function renderHrPresentNow(rows) {
@@ -1082,46 +1127,249 @@ function renderHrPresentNow(rows) {
         list.appendChild(note);
         return;
     }
-    rows.forEach(r => {
-        const inTime = _tehranTimeString(r.clock_in);
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2 flex-wrap p-2.5 rounded-lg text-[11px]';
-        row.style.cssText = 'background:rgba(52,199,89,.08);border:1px solid rgba(52,199,89,.25);';
-        row.innerHTML = `
-          <span class="font-bold flex items-center gap-1.5" style="color:var(--text-main);"><span style="color:#34c759;">●</span> ${r.staff_name || '؟'}${r.is_remote ? ' <span style="color:var(--accent);font-weight:700;">🏠 دورکاری</span>' : ''}</span>
-          <span style="color:var(--text-muted);">از ساعت ${inTime}</span>
-        `;
-        list.appendChild(row);
-    });
+    list.innerHTML = rows.map(r => `
+      <div class="hr-present-card" style="--staff:${_hrAvatarColor(r.staff_id)};">
+        ${hrAvatar(r.staff_id, r.staff_name, 34)}
+        <div class="hr-present-info">
+          <strong>${escapeHtml(r.staff_name || '؟')}</strong>
+          <span>از ساعت <b>${hrClock(r.clock_in)}</b> · ${hrSpanText(hrRecordMinutes(r))}</span>
+        </div>
+        ${r.is_remote ? '<span class="hr-tag hr-tag-remote">🏠 دورکاری</span>' : ''}
+        <span class="hr-live-dot" title="حاضر"></span>
+      </div>`).join('');
+}
+
+function setHrTimesheetFilter(staffId) {
+    hrTimesheetFilter = hrTimesheetFilter === staffId ? '' : staffId;
+    renderHrAttendanceList(hrAttendanceRows);
 }
 
 function renderHrAttendanceList(rows) {
     const list = document.getElementById('hr-attendance-list');
-    list.innerHTML = '';
-    if (!rows || !rows.length) {
-        const note = document.createElement('div');
-        note.className = 'text-[11px] p-3 rounded-lg';
-        note.style.cssText = 'background:var(--bg-main);border:1px dashed var(--border-subtle);color:var(--text-muted);';
-        note.textContent = 'رکوردی در این بازه یافت نشد.';
-        list.appendChild(note);
+    const legend = document.getElementById('hr-attendance-legend');
+    if (!list) return;
+    rows = rows || [];
+    const now = Date.now();
+    // Legend: one chip per person in this range, in their color, with their
+    // total time -- tap to show only that person.
+    const people = new Map();
+    rows.forEach(r => {
+        const key = String(r.staff_id);
+        const p = people.get(key) || { id: key, name: r.staff_name || '؟', minutes: 0, count: 0 };
+        p.minutes += hrRecordMinutes(r, now); p.count += 1;
+        people.set(key, p);
+    });
+    if (hrTimesheetFilter && !people.has(hrTimesheetFilter)) hrTimesheetFilter = '';
+    if (legend) {
+        legend.innerHTML = people.size ? [`<button type="button" class="hr-chip${hrTimesheetFilter ? '' : ' active'}" data-hr-ts-filter="">همه <small>${toPersianDigits(rows.length)} تردد</small></button>`,
+            ...[...people.values()].sort((a, b) => b.minutes - a.minutes).map(p =>
+                `<button type="button" class="hr-chip${hrTimesheetFilter === p.id ? ' active' : ''}" style="--staff:${_hrAvatarColor(p.id)};" data-hr-ts-filter="${escapeHtml(p.id)}"><i></i>${escapeHtml(p.name)} <small>${hrDuration(p.minutes)} ساعت</small></button>`)].join('') : '';
+    }
+    const shown = hrTimesheetFilter ? rows.filter(r => String(r.staff_id) === hrTimesheetFilter) : rows;
+    if (!shown.length) {
+        list.innerHTML = '<div class="text-[11px] p-3 rounded-lg" style="background:var(--bg-main);border:1px dashed var(--border-subtle);color:var(--text-muted);">رکوردی در این بازه یافت نشد.</div>';
         return;
     }
-    rows.forEach(r => {
-        const inTime = _tehranTimeString(r.clock_in);
-        const outTime = r.clock_out ? _tehranTimeString(r.clock_out) : 'هنوز حاضر است';
-        const row = document.createElement('div');
-        row.className = 'p-2 rounded-lg text-[11px]';
-        row.style.cssText = 'background:var(--bg-main);border:1px solid var(--border-subtle);';
-        row.innerHTML = `
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="font-bold" style="color:var(--text-main);">${r.staff_name || '؟'}${r.is_remote ? ' <span style="color:var(--accent);font-weight:700;">🏠 دورکاری</span>' : ''}</span>
-            <span style="color:var(--text-muted);">ورود: ${inTime} — خروج: ${outTime}</span>
-          </div>
-          ${r.note ? `<div style="color:var(--text-muted);margin-top:2px;">یادداشت: ${r.note}</div>` : ''}
-        `;
-        list.appendChild(row);
+    // Grouped by the Tehran day each shift started, newest day first.
+    const days = new Map();
+    [...shown].sort((a, b) => String(b.clock_in).localeCompare(String(a.clock_in))).forEach(r => {
+        const day = _tehranDateString(new Date(r.clock_in));
+        if (!days.has(day)) days.set(day, []);
+        days.get(day).push(r);
     });
+    const today = hrToday();
+    list.innerHTML = [...days.entries()].map(([day, items]) => {
+        const total = items.reduce((sum, r) => sum + hrRecordMinutes(r, now), 0);
+        const label = day === today ? 'امروز' : hrWeekdayName(day);
+        const entries = items.sort((a, b) => String(a.clock_in).localeCompare(String(b.clock_in))).map(r => {
+            const color = _hrAvatarColor(r.staff_id);
+            const outDay = r.clock_out ? _tehranDateString(new Date(r.clock_out)) : null;
+            const nextDay = outDay && outDay !== day ? `<small>${escapeHtml(formatIsoAsJalaliDisplay(outDay))}</small>` : '';
+            const out = r.clock_out
+                ? `<span class="hr-punch hr-punch-out" title="خروج"><em>خروج</em><b>${hrClock(r.clock_out)}</b>${nextDay}</span>`
+                : '<span class="hr-punch hr-punch-live"><span class="hr-live-dot"></span><b>هنوز حاضر</b></span>';
+            return `
+              <div class="hr-shift" style="--staff:${color};">
+                <div class="hr-shift-who">${hrAvatar(r.staff_id, r.staff_name, 30)}<strong>${escapeHtml(r.staff_name || '؟')}</strong>${r.is_remote ? '<span class="hr-tag hr-tag-remote">🏠 دورکاری</span>' : ''}</div>
+                <div class="hr-shift-times">
+                  <span class="hr-punch hr-punch-in" title="ورود"><em>ورود</em><b>${hrClock(r.clock_in)}</b></span>
+                  <span class="hr-shift-line" aria-hidden="true"></span>
+                  ${out}
+                  <span class="hr-shift-span">${hrSpanText(hrRecordMinutes(r, now))}</span>
+                  ${hrRecordMinutes(r, now) > HR_LONG_SHIFT_MINUTES ? '<span class="hr-tag hr-tag-warn" title="احتمالاً خروج ثبت نشده است">⚠️ بیش از ۱۴ ساعت</span>' : ''}
+                </div>
+                ${r.note ? `<div class="hr-shift-note">یادداشت: ${escapeHtml(r.note)}</div>` : ''}
+              </div>`;
+        }).join('');
+        return `
+          <section class="hr-ts-day">
+            <div class="hr-ts-day-head"><span><strong>${escapeHtml(label)}</strong> ${escapeHtml(formatIsoAsJalaliDisplay(day))}</span><small>${toPersianDigits(items.length)} تردد · ${hrDuration(total)} ساعت</small></div>
+            ${entries}
+          </section>`;
+    }).join('');
 }
+document.addEventListener('click', e => {
+    const chip = e.target.closest('[data-hr-ts-filter]');
+    if (chip) setHrTimesheetFilter(chip.dataset.hrTsFilter);
+});
+
+// ── مانده مرخصی (annual leave balance) ───────────────────────────────────
+// Each staff member's yearly quota renews on 1 Farvardin; DeepT-Core counts
+// the year's recorded leave against it (see hr_reports.build_leave_balances).
+// Changing a quota needs the same code as امور مالی دفتر, when one is set,
+// and shares its unlocked state for this tab (FINANCE_PIN_STORAGE_KEY).
+const hrLeave = { data: null, pinConfigured: false, editing: null, version: 0 };
+
+function hrDaysText(value) {
+    const rounded = Math.round(Math.abs(value) * 10) / 10;
+    return toPersianDigits(String(rounded)).replace('.', '٫');
+}
+
+function hrLeaveUnlocked() {
+    return !hrLeave.pinConfigured || !!sessionStorage.getItem(FINANCE_PIN_STORAGE_KEY);
+}
+
+function initHrLeaveYears() {
+    const select = document.getElementById('hr-leave-year');
+    if (select.options.length) return;
+    const y = hrCurrentMonth().y;
+    select.innerHTML = [y, y - 1, y - 2].map(v => `<option value="${v}">${toPersianDigits(v)}</option>`).join('');
+    select.value = y;
+}
+
+async function loadHrLeaveBalances() {
+    initHrLeaveYears();
+    const version = ++hrLeave.version;
+    const status = document.getElementById('hr-leave-status');
+    const year = document.getElementById('hr-leave-year').value;
+    status.textContent = 'در حال دریافت…';
+    try {
+        const [res, pinRes] = await Promise.all([
+            fetch(`${CORE}/hr/leave-balances?year=${encodeURIComponent(year)}`, { headers: { Authorization: `Bearer ${getToken()}` } }),
+            fetch(`${CORE}/office-finance/pin-status`, { headers: { Authorization: `Bearer ${getToken()}` } }).catch(() => null),
+        ]);
+        if (!res.ok) throw new Error('دریافت مانده مرخصی ناموفق بود.');
+        const data = await res.json();
+        if (!data || !Array.isArray(data.staff)) throw new Error('دریافت مانده مرخصی ناموفق بود.');
+        const pin = pinRes && pinRes.ok ? await pinRes.json().catch(() => ({})) : {};
+        if (version !== hrLeave.version) return;
+        hrLeave.data = data;
+        hrLeave.pinConfigured = !!pin.configured;
+        status.textContent = '';
+    } catch (e) {
+        if (version !== hrLeave.version) return;
+        hrLeave.data = null;
+        status.textContent = e.message;
+    }
+    renderHrLeaveBalances();
+}
+
+function renderHrLeaveBalances() {
+    const list = document.getElementById('hr-leave-list');
+    const badge = document.getElementById('hr-leave-lock');
+    if (!list) return;
+    if (badge) {
+        badge.innerHTML = !hrLeave.pinConfigured
+            ? '<span class="hr-tag">🔓 بدون کد — <a href="#" onclick="event.preventDefault();openAccountSettingsPage()">کد محرمانه را در «حساب» تنظیم کنید</a></span>'
+            : hrLeaveUnlocked() ? '<span class="hr-tag hr-tag-ok">🔓 ویرایش باز است</span>'
+            : '<span class="hr-tag">🔒 ویرایش فقط با کد محرمانه امور مالی</span>';
+    }
+    const data = hrLeave.data;
+    if (!data || !Array.isArray(data.staff)) { list.innerHTML = ''; return; }
+    if (!data.staff.length) {
+        list.innerHTML = '<div class="text-[11px] p-4 rounded-xl text-center" style="background:var(--bg-main);border:1px dashed var(--border-subtle);color:var(--text-muted);">هنوز کارمندی ثبت نشده است.</div>';
+        return;
+    }
+    list.innerHTML = data.staff.map(p => {
+        const id = String(p.staff_id);
+        const color = _hrAvatarColor(id);
+        const quota = p.annual_leave_days;
+        const usedDetail = [p.used_full_days ? `${toPersianDigits(p.used_full_days)} روز کامل` : '', p.used_hourly_minutes ? `${hrDuration(p.used_hourly_minutes)} ساعت مرخصی ساعتی` : ''].filter(Boolean).join(' + ') || 'بدون مرخصی';
+        let headline, tone = '';
+        if (quota == null) {
+            headline = '<span class="hr-leave-big hr-leave-none">سهمیه تعیین نشده</span>';
+        } else if (p.remaining_days < 0) {
+            tone = 'over';
+            headline = `<span class="hr-leave-big">${hrDaysText(p.remaining_days)}</span><span class="hr-leave-unit">روز بیش از سهمیه</span>`;
+        } else {
+            tone = p.remaining_days <= 2 ? 'low' : '';
+            headline = `<span class="hr-leave-big">${hrDaysText(p.remaining_days)}</span><span class="hr-leave-unit">روز مانده</span>`;
+        }
+        const pct = quota ? Math.min(100, Math.round(p.used_days / quota * 100)) : 0;
+        const editing = hrLeave.editing === id;
+        const editor = editing ? `
+            <div class="hr-leave-edit">
+              ${hrLeaveUnlocked() ? '' : `<label>کد محرمانه امور مالی<input type="password" inputmode="numeric" maxlength="6" class="auth-input" id="hr-leave-pin" autocomplete="off"></label>`}
+              <label>سهمیه سالانه (روز)<input type="number" min="0" max="365" step="0.5" class="auth-input" id="hr-leave-quota" value="${quota ?? ''}" placeholder="مثلاً ۲۶"></label>
+              <div class="hr-leave-edit-actions"><button type="button" class="hr-button hr-button-accent" data-hr-leave-save="${escapeHtml(id)}">ذخیره</button><button type="button" class="hr-button" data-hr-leave-cancel>انصراف</button></div>
+              <p class="hr-leave-msg" id="hr-leave-msg" role="status"></p>
+            </div>` : '';
+        return `
+          <article class="hr-leave-card ${tone}" style="--staff:${color};${p.is_active ? '' : 'opacity:.6;'}">
+            <div class="hr-leave-head">
+              ${hrAvatar(id, p.full_name, 34)}
+              <div class="hr-leave-name"><strong>${escapeHtml(p.full_name)}</strong>${p.is_active ? '' : '<small>غیرفعال</small>'}</div>
+              ${editing ? '' : `<button type="button" class="hr-button" data-hr-leave-edit="${escapeHtml(id)}">${quota == null ? 'تعیین سهمیه' : '✏️ ویرایش'}</button>`}
+            </div>
+            <div class="hr-leave-figure">${headline}</div>
+            ${quota != null ? `<div class="hr-leave-bar" role="img" aria-label="${pct}٪ استفاده شده"><span style="width:${pct}%;"></span></div>` : ''}
+            <div class="hr-leave-meta">
+              ${quota != null ? `<span>سهمیه <b>${hrDaysText(quota)}</b> روز</span>` : ''}
+              <span>استفاده‌شده <b>${hrDaysText(p.used_days)}</b> روز</span>
+            </div>
+            <div class="hr-leave-detail">${escapeHtml(usedDetail)}</div>
+            ${editor}
+          </article>`;
+    }).join('');
+    if (hrLeave.editing) (document.getElementById('hr-leave-pin') || document.getElementById('hr-leave-quota'))?.focus();
+}
+
+async function saveHrLeaveQuota(staffId) {
+    const msg = document.getElementById('hr-leave-msg');
+    const button = document.querySelector(`[data-hr-leave-save="${CSS.escape(staffId)}"]`);
+    const raw = document.getElementById('hr-leave-quota').value.trim();
+    const days = raw === '' ? null : Number(raw);
+    if (days !== null && (!Number.isFinite(days) || days < 0 || days > 365)) { msg.textContent = 'تعداد روز باید بین ۰ تا ۳۶۵ باشد.'; return; }
+    const pinInput = document.getElementById('hr-leave-pin');
+    const pin = pinInput ? pinInput.value.trim() : sessionStorage.getItem(FINANCE_PIN_STORAGE_KEY);
+    if (pinInput && !pin) { msg.textContent = 'کد محرمانه امور مالی را وارد کنید.'; pinInput.focus(); return; }
+    const headers = { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' };
+    if (pin) headers['X-Finance-Pin'] = pin;
+    button.disabled = true;
+    try {
+        const res = await fetch(`${CORE}/hr/staff/${encodeURIComponent(staffId)}/leave-quota`, { method: 'PUT', headers, body: JSON.stringify({ annual_leave_days: days }) });
+        if (res.status === 403) {
+            sessionStorage.removeItem(FINANCE_PIN_STORAGE_KEY);
+            renderHrLeaveBalances();
+            const again = document.getElementById('hr-leave-msg');
+            if (again) again.textContent = '❌ کد محرمانه نادرست است.';
+            return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail ? String(data.detail) : 'ذخیره سهمیه ناموفق بود.');
+        if (pinInput) sessionStorage.setItem(FINANCE_PIN_STORAGE_KEY, pin);
+        hrLeave.editing = null;
+        showToast('✅ سهمیه مرخصی ذخیره شد.');
+        await loadHrLeaveBalances();
+    } catch (e) {
+        msg.textContent = '❌ ' + e.message;
+    } finally {
+        if (document.body.contains(button)) button.disabled = false;
+    }
+}
+document.addEventListener('click', e => {
+    const edit = e.target.closest('[data-hr-leave-edit]');
+    if (edit) { hrLeave.editing = edit.dataset.hrLeaveEdit; renderHrLeaveBalances(); return; }
+    if (e.target.closest('[data-hr-leave-cancel]')) { hrLeave.editing = null; renderHrLeaveBalances(); return; }
+    const save = e.target.closest('[data-hr-leave-save]');
+    if (save && !save.disabled) saveHrLeaveQuota(save.dataset.hrLeaveSave);
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.target.id === 'hr-leave-quota' || e.target.id === 'hr-leave-pin') && hrLeave.editing) {
+        e.preventDefault();
+        saveHrLeaveQuota(hrLeave.editing);
+    }
+});
 
 // ═══════════════════════════════════════════════════════════
 // HR STAFF REPORTS AND SCHEDULES
@@ -1445,6 +1693,7 @@ async function saveHrDayOff() {
         if (res.status === 409) throw new Error('برای این روز قبلاً تعطیلی / مرخصی روز کامل ثبت شده است.');
         if (!res.ok) throw new Error('ثبت تعطیلی / مرخصی ناموفق بود.');
         refreshVisibleHrReport(staff_id);
+        loadHrLeaveBalances();
         const j = gregorianToJalali(new Date(`${date}T12:00:00`));
         document.getElementById('hr-days-off-year').value = j.y;
         document.getElementById('hr-days-off-month').value = j.m;
@@ -1472,6 +1721,7 @@ document.addEventListener('click', async e => {
         const res = await fetch(`${CORE}/hr/days-off/${encodeURIComponent(button.dataset.hrDeleteDayOff)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${getToken()}` } });
         if (!res.ok) throw new Error('حذف ناموفق بود.');
         refreshVisibleHrReport(button.dataset.hrDayOffStaff || null);
+        loadHrLeaveBalances();
         await loadHrDaysOff();
     } catch (error) { document.getElementById('hr-days-off-status').textContent = error.message; button.disabled = false; }
 });
