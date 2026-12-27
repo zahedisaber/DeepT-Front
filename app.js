@@ -5803,9 +5803,14 @@ async function autoMatchSanam(clientId, btn) {
     try {
         const q = clientId ? `?client_id=${encodeURIComponent(clientId)}` : '';
         const r = await _sanamLinkRequest('POST', `sanam-match${q}`);
+        // Leftovers are mostly works recorded only in Sanam -- not every
+        // Sanam work has a hand-entered twin -- so don't push staff to link them.
+        const rest = r.unmatched
+            ? `${toPersianDigits(r.unmatched)} کار سنام جدا ماند؛ اگر یکی همان کار دستی است، با 🔗 وصلش کنید، وگرنه همان‌طور بماند`
+            : '';
         showToast(r.linked
-            ? `✅ ${toPersianDigits(r.linked)} کار سنام به کار دستی‌اش وصل شد${r.unmatched ? ` · ${toPersianDigits(r.unmatched)} مورد نامشخص ماند (با 🔗 دستی وصل کنید)` : ''}.`
-            : (r.unmatched ? `جفت مطمئنی پیدا نشد · ${toPersianDigits(r.unmatched)} کار سنام را می‌توانید با 🔗 دستی وصل کنید.` : 'کار سنامِ وصل‌نشده‌ای نیست.'));
+            ? `✅ ${toPersianDigits(r.linked)} کار سنام به کار دستی‌اش وصل شد${rest ? ` · ${rest}` : ''}.`
+            : (rest ? `جفت مطمئنی پیدا نشد · ${rest}.` : 'کار سنامِ وصل‌نشده‌ای نیست.'));
         if (clientId) await _refetchClientActivity(clientId);
         else { await loadOfficeJobsStats(); if (typeof loadOfficeIncome === 'function') loadOfficeIncome(); }
     } catch (e) {
@@ -6084,7 +6089,7 @@ function renderActivityListPage() {
             ? ` <span class="status-pill" title="همین کار در سنام هم ثبت شده" style="color:#38bdf8;background:#38bdf81f;">سنام ✓ ${r.sanamDoc.stamp_number ? 'تمبر ' + escapeHtml(String(r.sanamDoc.stamp_number)) : ''}<button type="button" data-sanam-unlink="${escapeHtml(r.sanamDoc.id)}" title="جدا کردن از کار سنام" style="margin-inline-start:4px;background:none;border:none;color:inherit;cursor:pointer;font-weight:900;">×</button></span>`
             : '';
         const linkBtn = r.type === 'sanam' && !r.billed && lastClientLinkableJobs.length
-            ? ` <button type="button" data-sanam-link="${escapeHtml(r.id)}" class="status-pill" title="این کار قبلاً دستی در عملکرد ثبت شده" style="color:var(--accent);background:var(--bg-main);border:1px solid var(--border-subtle);cursor:pointer;">🔗 همان کار دستی</button>`
+            ? ` <button type="button" data-sanam-link="${escapeHtml(r.id)}" class="status-pill" title="فقط اگر همین مدرک دستی هم در عملکرد ثبت شده" style="color:var(--accent);background:var(--bg-main);border:1px solid var(--border-subtle);cursor:pointer;">🔗 همان کار دستی</button>`
             : '';
         const idBadge = r.type === 'office_job'
             ? `<span style="color:var(--text-muted);font-size:.65rem;">${escapeHtml(OFFICE_JOB_TYPE_FA[r.jobKind] || r.jobKind)}</span>${sanamLinkTag}`
