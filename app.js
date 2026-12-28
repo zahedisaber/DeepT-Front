@@ -4289,18 +4289,42 @@ let dataHealth = null;
 let dataHealthOpen = false;  // stays open while someone works through the list
 const DATA_HEALTH_PREVIEW = 8;
 
-async function loadDataHealth() {
+// The check reads the office's whole client and work tables (Supabase egress), so it runs on its own at most
+// once a day per browser; in between, the last result's counts are shown and «بررسی دوباره» runs it again.
+const DATA_HEALTH_AUTO_HOURS = 24;
+const DATA_HEALTH_STORE = 'deept_data_health_last';
+
+function _dhStored() {
+    try { return JSON.parse(localStorage.getItem(DATA_HEALTH_STORE) || 'null'); } catch (e) { return null; }
+}
+
+async function loadDataHealth({ fresh = false } = {}) {
     const box = document.getElementById('of-health');
     if (!box) return;
+    const last = _dhStored();
+    const stale = !last || Date.now() - (last.at || 0) > DATA_HEALTH_AUTO_HOURS * 3600 * 1000;
+    if (!fresh && !stale && !dataHealth) { renderDataHealthSummary(last); return; }
     if (!dataHealth) box.innerHTML = '<div class="workspace-panel p-4 text-[11px]" style="color:var(--text-muted);">🩺 در حال بررسی ناهماهنگی‌های اطلاعات…</div>';
     try {
-        const res = await fetch(`${CORE}/data-health`, { headers: { Authorization: `Bearer ${getToken()}` } });
+        const res = await fetch(`${CORE}/data-health${fresh ? '?fresh=1' : ''}`, { headers: { Authorization: `Bearer ${getToken()}` } });
         if (!res.ok) throw new Error();
         dataHealth = await res.json();
+        try { localStorage.setItem(DATA_HEALTH_STORE, JSON.stringify({ at: Date.now(), counts: dataHealth.counts })); } catch (e) { /* private window */ }
         renderDataHealth();
     } catch (e) {
-        box.innerHTML = '';
+        if (!dataHealth) box.innerHTML = '';
     }
+}
+
+// Between daily checks: the last counts, and a button for the full list.
+function renderDataHealthSummary(last) {
+    const box = document.getElementById('of-health');
+    const c = last.counts || {};
+    const total = (c.duplicate_clients || 0) + (c.invalid_national_ids || 0) + (c.unlinked_twins || 0) + (c.double_billing || 0);
+    const when = new Date(last.at).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' });
+    box.innerHTML = `<div class="workspace-panel p-4 text-xs flex items-center justify-between gap-2 flex-wrap" style="color:var(--text-main);${total ? 'border:1px solid #f59e0b66;' : ''}">
+        <span>${total ? `🩺 ناهماهنگی‌های اطلاعات: ${toPersianDigits(total)} مورد` : '✅ ناهماهنگی‌ای پیدا نشد'} <span style="color:var(--text-muted);">(آخرین بررسی: ${escapeHtml(when)})</span></span>
+        <button type="button" data-dh-refresh class="text-[11px] font-black px-3 py-1.5 rounded-lg" style="background:var(--accent);color:var(--btn-text-on-accent);border:none;cursor:pointer;">${total ? 'دیدن فهرست' : 'بررسی دوباره'}</button></div>`;
 }
 
 function _dhDate(iso) { return escapeHtml(formatIsoAsJalaliDisplay(String(iso || '').slice(0, 10)) || String(iso || '').slice(0, 10)); }
@@ -4373,7 +4397,7 @@ function renderDataHealth() {
 document.addEventListener('click', async e => {
     const openBtn = e.target.closest('[data-dh-open]');
     if (openBtn) { openClientProfile(openBtn.dataset.dhOpen); return; }
-    if (e.target.closest('[data-dh-refresh]')) { e.preventDefault(); loadDataHealth(); return; }
+    if (e.target.closest('[data-dh-refresh]')) { e.preventDefault(); dataHealthOpen = true; loadDataHealth({ fresh: true }); return; }
     const more = e.target.closest('[data-dh-more]');
     if (more) { document.getElementById('of-health').dataset['all' + more.dataset.dhMore] = '1'; renderDataHealth(); return; }
     const link = e.target.closest('[data-dh-link]');
@@ -4382,7 +4406,7 @@ document.addEventListener('click', async e => {
         try {
             await _sanamLinkRequest('POST', 'sanam-links', { sanam_document_id: link.dataset.dhLink, office_job_id: link.dataset.dhJob });
             showToast('✅ کار سنام به کار دستی وصل شد.');
-            await loadDataHealth();
+            await loadDataHealth({ fresh: true });
             if (!document.getElementById('of-tab-performance')?.classList.contains('hidden')) loadOfficeJobsStats();
         } catch (err) {
             showToast('❌ ' + err.message);
