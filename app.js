@@ -4280,12 +4280,124 @@ function _showOfficeFinanceContent() {
     document.getElementById('of-financial-body').classList.remove('hidden');
 }
 
+// ── ناهماهنگی‌های اطلاعات (DeepT-Core's data_health.py) ─────────────────
+// One place that lists what an office otherwise only stumbles on: one
+// person on several client records, broken national IDs, Sanam works that
+// look like an unlinked hand-entered twin, and works that may have been
+// invoiced twice. Each row leads to where it is fixed.
+let dataHealth = null;
+let dataHealthOpen = false;  // stays open while someone works through the list
+const DATA_HEALTH_PREVIEW = 8;
+
+async function loadDataHealth() {
+    const box = document.getElementById('of-health');
+    if (!box) return;
+    if (!dataHealth) box.innerHTML = '<div class="workspace-panel p-4 text-[11px]" style="color:var(--text-muted);">🩺 در حال بررسی ناهماهنگی‌های اطلاعات…</div>';
+    try {
+        const res = await fetch(`${CORE}/data-health`, { headers: { Authorization: `Bearer ${getToken()}` } });
+        if (!res.ok) throw new Error();
+        dataHealth = await res.json();
+        renderDataHealth();
+    } catch (e) {
+        box.innerHTML = '';
+    }
+}
+
+function _dhDate(iso) { return escapeHtml(formatIsoAsJalaliDisplay(String(iso || '').slice(0, 10)) || String(iso || '').slice(0, 10)); }
+function _dhOpenBtn(clientId, label = 'باز کردن پرونده') {
+    return clientId ? `<button type="button" data-dh-open="${escapeHtml(clientId)}" class="text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0" style="background:var(--bg-main);color:var(--accent);border:1px solid var(--border-subtle);">${label}</button>` : '';
+}
+function _dhRow(inner, actions) {
+    return `<div class="flex items-center justify-between gap-2 flex-wrap p-2.5 rounded-lg text-xs" style="background:var(--bg-main);border:1px solid var(--border-subtle);"><span style="color:var(--text-main);min-width:0;flex:1;">${inner}</span><span class="flex items-center gap-2">${actions}</span></div>`;
+}
+function _dhClient(c) {
+    return c ? `<b>${escapeHtml(c.name || '—')}</b> <span style="color:var(--text-muted);">· کد ملی: <span class="en">${escapeHtml(c.national_id || '—')}</span>${c.phone ? ` · <span class="en">${escapeHtml(c.phone)}</span>` : ''}</span>` : '—';
+}
+
+function renderDataHealth() {
+    const box = document.getElementById('of-health');
+    const d = dataHealth;
+    if (!box || !d) return;
+    const c = d.counts || {};
+    const total = (c.duplicate_clients || 0) + (c.invalid_national_ids || 0) + (c.unlinked_twins || 0) + (c.double_billing || 0);
+    if (!total) {
+        box.innerHTML = '<div class="workspace-panel p-4 text-xs flex items-center justify-between gap-2" style="color:var(--text-main);"><span>✅ ناهماهنگی‌ای در اطلاعات مشتری‌ها و کارها پیدا نشد.</span><button type="button" data-dh-refresh class="text-[11px] font-bold" style="color:var(--accent);background:none;border:none;cursor:pointer;">بررسی دوباره</button></div>';
+        return;
+    }
+    const section = (key, title, hint, rows) => {
+        if (!c[key]) return '';
+        const showAll = box.dataset['all' + key] === '1';
+        const list = showAll ? rows : rows.slice(0, DATA_HEALTH_PREVIEW);
+        const more = rows.length > DATA_HEALTH_PREVIEW && !showAll
+            ? `<button type="button" data-dh-more="${key}" class="text-[11px] font-bold mt-1" style="color:var(--accent);background:none;border:none;cursor:pointer;">نمایش همه (${toPersianDigits(rows.length)})</button>` : '';
+        const capped = c[key] > rows.length ? `<p class="text-[10px] mt-1" style="color:var(--text-muted);">${toPersianDigits(rows.length)} مورد از ${toPersianDigits(c[key])} نشان داده شده؛ بعد از رفع این‌ها، بقیه نمایش داده می‌شوند.</p>` : '';
+        return `<div class="mt-4">
+            <div class="text-xs font-black mb-1" style="color:var(--text-main);">${title} <span class="status-pill" style="color:#f59e0b;background:#f59e0b1f;">${toPersianDigits(c[key])}</span></div>
+            <p class="text-[11px] mb-2" style="color:var(--text-muted);line-height:1.8;">${hint}</p>
+            <div class="flex flex-col gap-1.5">${list.join('')}</div>${more}${capped}</div>`;
+    };
+    const dupRows = (d.duplicate_clients || []).map(g => {
+        const keep = g.find(x => /^\d{10}$/.test(x.national_id || '')) || g[0];
+        return _dhRow(g.map(_dhClient).join('<br>'), _dhOpenBtn(keep.id, 'باز کردن و ادغام'));
+    });
+    const idRows = (d.invalid_national_ids || []).map(x => _dhRow(`${_dhClient(x)} <span style="color:#f59e0b;">· ${escapeHtml(x.reason || '')}</span>`, _dhOpenBtn(x.id)));
+    const pairText = (p, withInvoices) => {
+        const inv = n => n != null ? ` · فاکتور ${toPersianDigits(n)}` : '';
+        return `<b>${escapeHtml(p.manual.client?.name || p.sanam.client?.name || '—')}</b><br>
+            <span style="color:var(--text-muted);">سنام:</span> ${escapeHtml(p.sanam.description || '—')} <span style="color:var(--text-muted);">(${_dhDate(p.sanam.date)}${withInvoices ? inv(p.sanam.invoice_number) : ''})</span><br>
+            <span style="color:var(--text-muted);">دستی:</span> ${escapeHtml(p.manual.description || '—')} <span style="color:var(--text-muted);">(${_dhDate(p.manual.date)}${withInvoices || p.manual.invoiced ? inv(p.manual.invoice_number) : ''})</span>
+            ${p.same_client ? '' : '<br><span style="color:#f59e0b;">در دو پروندهٔ جدا؛ اول پرونده‌ها را ادغام کنید.</span>'}`;
+    };
+    const twinRows = (d.unlinked_twins || []).map(p => _dhRow(pairText(p, false),
+        (p.same_client ? `<button type="button" data-dh-link="${escapeHtml(p.sanam.id)}" data-dh-job="${escapeHtml(p.manual.id)}" class="text-[11px] font-black px-2.5 py-1 rounded-lg" style="background:var(--accent);color:var(--btn-text-on-accent);">🔗 وصل کن</button>` : '')
+        + _dhOpenBtn(p.manual.client?.id)));
+    const dblRows = (d.double_billing || []).map(p => _dhRow(pairText(p, true), _dhOpenBtn(p.manual.client?.id)));
+    box.innerHTML = `
+      <details class="workspace-panel p-4" ${dataHealthOpen ? 'open' : ''} ontoggle="dataHealthOpen = this.open" style="border:1px solid #f59e0b66;">
+        <summary class="text-sm font-black cursor-pointer flex items-center justify-between gap-2 flex-wrap" style="color:var(--text-main);">
+          <span>🩺 ناهماهنگی‌های اطلاعات: ${toPersianDigits(total)} مورد</span>
+          <span class="text-[11px] font-bold" style="color:var(--text-muted);">${[
+              c.duplicate_clients ? `${toPersianDigits(c.duplicate_clients)} مشتری تکراری` : '',
+              c.invalid_national_ids ? `${toPersianDigits(c.invalid_national_ids)} کد ملی نامعتبر` : '',
+              c.unlinked_twins ? `${toPersianDigits(c.unlinked_twins)} کار سنامِ وصل‌نشده` : '',
+              c.double_billing ? `${toPersianDigits(c.double_billing)} فاکتور احتمالاً تکراری` : ''].filter(Boolean).join(' · ')}</span>
+        </summary>
+        <p class="text-[11px] mt-2" style="color:var(--text-muted);line-height:1.8;">این‌ها هشدارند، نه حکم: هر مورد را نگاه کنید و اگر درست است رفعش کنید. چیزی خودکار تغییر نمی‌کند. <button type="button" data-dh-refresh style="color:var(--accent);background:none;border:none;cursor:pointer;font-weight:700;">بررسی دوباره</button></p>
+        ${section('duplicate_clients', '👥 یک شخص در چند پرونده', 'این پرونده‌ها کد ملی، نام یا شمارهٔ همراه یکسان دارند. تا جدا باشند، کارهای سنام و دستی این شخص به هم وصل نمی‌شوند. پرونده را باز کنید و از بالای آن «ادغام» را بزنید.', dupRows)}
+        ${section('invalid_national_ids', '🪪 کد ملی نامعتبر', 'کد ملی باید ۱۰ رقم باشد و رقم آخرش با بقیه بخواند. معمولاً از اکسل سنام (نام به‌جای کد ملی) یا اشتباه تایپی است. پرونده را باز کنید و کد ملی را اصلاح کنید یا با پروندهٔ درست ادغام کنید.', idRows)}
+        ${section('unlinked_twins', '🔗 کار سنام که احتمالاً همان کار دستی است', 'شرح شبیه و تاریخ نزدیک (تا ۱۴ روز) دارند ولی به هم وصل نیستند، پس دو بار شمرده می‌شوند. اگر واقعاً یک مدرک‌اند، «وصل کن» را بزنید؛ وگرنه نادیده بگیرید.', twinRows)}
+        ${section('double_billing', '🧾 احتمال دو بار فاکتور شدن', 'کار سنام جداگانه فاکتور شده و کار دستیِ شبیه به آن هم در فاکتور دیگری آمده. اگر یک مدرک‌اند، یکی از دو فاکتور را اصلاح کنید.', dblRows)}
+      </details>`;
+}
+
+document.addEventListener('click', async e => {
+    const openBtn = e.target.closest('[data-dh-open]');
+    if (openBtn) { openClientProfile(openBtn.dataset.dhOpen); return; }
+    if (e.target.closest('[data-dh-refresh]')) { e.preventDefault(); loadDataHealth(); return; }
+    const more = e.target.closest('[data-dh-more]');
+    if (more) { document.getElementById('of-health').dataset['all' + more.dataset.dhMore] = '1'; renderDataHealth(); return; }
+    const link = e.target.closest('[data-dh-link]');
+    if (link && !link.disabled) {
+        link.disabled = true;
+        try {
+            await _sanamLinkRequest('POST', 'sanam-links', { sanam_document_id: link.dataset.dhLink, office_job_id: link.dataset.dhJob });
+            showToast('✅ کار سنام به کار دستی وصل شد.');
+            await loadDataHealth();
+            if (!document.getElementById('of-tab-performance')?.classList.contains('hidden')) loadOfficeJobsStats();
+        } catch (err) {
+            showToast('❌ ' + err.message);
+            link.disabled = false;
+        }
+    }
+});
+
 async function openOfficeFinancePage(pushHistory = true) {
     if (!currentUserSession) { openAuthModal(); return; }
     showFullView('officeFinancePage');
     if (pushHistory) navigateTo('/home/office-finance');
     _initOfficeFinanceDatePickers();
     _resetOfficeExpenseForm();
+    loadDataHealth();
     document.getElementById('of-pin-input').value = '';
     document.getElementById('of-unlock-status').classList.add('hidden');
 
