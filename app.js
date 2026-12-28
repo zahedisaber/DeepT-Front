@@ -7485,6 +7485,117 @@ function switchClientProfileTab(tab) {
     });
 }
 
+// ── Duplicate clients (DeepT-Core's client_merge.py) ────────────────────
+// One person can exist as several clients -- added by hand, from a
+// passport, and from a Sanam row whose «کد ملی» held their name -- which
+// keeps their Sanam and hand-entered works apart. The profile flags likely
+// duplicates and merges one into the open profile, which is kept.
+async function loadClientDuplicates(clientId) {
+    const box = document.getElementById('cp-duplicates');
+    if (!box) return;
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    try {
+        const res = await fetch(`${CORE}/clients/${encodeURIComponent(clientId)}/possible-duplicates`, { headers: { Authorization: `Bearer ${getToken()}` } });
+        if (!res.ok) return;
+        const list = await res.json();
+        if (clientId !== currentClientDetailId || !Array.isArray(list) || !list.length) return;
+        box.innerHTML = `
+          <div class="workspace-panel p-4" style="border:1px solid #f59e0b66;background:color-mix(in srgb, #f59e0b 7%, var(--card-surface));">
+            <div class="text-sm font-black mb-1" style="color:var(--text-main);">⚠️ این شخص احتمالاً بیش از یک پرونده دارد</div>
+            <p class="text-[11px] mb-3" style="color:var(--text-muted);line-height:1.9;">تا وقتی پرونده‌ها جدا باشند، کارهای سنام و کارهای دستی او به هم وصل نمی‌شوند. اگر همین شخص است، آن پرونده را در همین پروفایل ادغام کنید: کارها، فاکتورها و برنامه‌هایش به اینجا منتقل می‌شود و پرونده تکراری حذف می‌شود.</p>
+            <div class="flex flex-col gap-2">
+              ${list.map(d => `
+                <div class="flex items-center justify-between gap-3 flex-wrap p-2.5 rounded-lg text-xs" style="background:var(--bg-main);border:1px solid var(--border-subtle);">
+                  <span style="color:var(--text-main);"><b>${escapeHtml(d.name || '—')}</b>
+                    <span style="color:var(--text-muted);"> · کد ملی: <span class="en">${escapeHtml(d.national_id || '—')}</span>${d.phone ? ` · <span class="en">${escapeHtml(d.phone)}</span>` : ''} · ${escapeHtml((d.reasons || []).join('، '))}</span></span>
+                  <span class="flex items-center gap-2">
+                    <a href="/clients/${encodeURIComponent(d.id)}" target="_blank" rel="noopener" class="text-[11px] font-bold" style="color:var(--accent);">مشاهده</a>
+                    <button type="button" data-merge-client="${escapeHtml(d.id)}" data-merge-name="${escapeHtml(d.name || '')}" class="text-[11px] font-black px-3 py-1.5 rounded-lg" style="background:var(--accent);color:var(--btn-text-on-accent);">ادغام در همین پروفایل</button>
+                  </span>
+                </div>`).join('')}
+            </div>
+          </div>`;
+        box.classList.remove('hidden');
+    } catch (e) { /* the banner is a hint; the profile works without it */ }
+}
+
+async function mergeClientIntoCurrent(sourceId, sourceName) {
+    const targetId = currentClientDetailId;
+    if (!targetId || !sourceId) return;
+    if (!confirm(`پرونده «${sourceName || 'مشتری'}» در همین پروفایل ادغام شود؟\nهمهٔ کارها، کارهای سنام، فاکتورها و برنامه‌هایش به این پروفایل منتقل و آن پرونده حذف می‌شود. این کار برگشت‌پذیر نیست.`)) return;
+    try {
+        const res = await fetch(`${CORE}/clients/${encodeURIComponent(targetId)}/merge`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source_client_id: sourceId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'ادغام ناموفق بود.');
+        const m = data.moved || {};
+        const works = (m.office_translation_jobs || 0) + (m.sanam_documents || 0);
+        const parts = [works ? `${toPersianDigits(works)} کار` : '', m.invoices ? `${toPersianDigits(m.invoices)} فاکتور` : '',
+                       data.sanam_linked ? `${toPersianDigits(data.sanam_linked)} کار سنام به کار دستی وصل شد` : ''].filter(Boolean);
+        document.getElementById('clientMergePicker')?.remove();
+        showToast(`✅ ادغام شد${parts.length ? ' · ' + parts.join(' · ') : ''}.`);
+        await openClientProfile(targetId);
+    } catch (e) {
+        showToast('❌ ' + e.message);
+    }
+}
+
+function openClientMergePicker() {
+    if (!currentClientDetailId) return;
+    document.getElementById('clientMergePicker')?.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'clientMergePicker';
+    wrap.className = 'modal-overlay fixed inset-0 z-[80] flex items-center justify-center p-4';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.innerHTML = `
+      <div class="w-full max-w-md p-5 max-h-full overflow-y-auto" style="background:var(--card-surface);border:1px solid var(--border-color);border-radius:1rem;">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-black" style="color:var(--text-main);">🔗 کدام پرونده همین شخص است؟</h3>
+          <button type="button" data-merge-picker-close aria-label="بستن" style="color:var(--text-muted);background:none;border:none;cursor:pointer;font-size:1.1rem;">✕</button>
+        </div>
+        <p class="text-[11px] mb-3" style="color:var(--text-muted);line-height:1.9;">پرونده‌ای که انتخاب کنید در همین پروفایل ادغام و سپس حذف می‌شود.</p>
+        <input type="text" id="clientMergeSearch" class="auth-input" placeholder="جستجو با نام، کد ملی یا شماره همراه…" autocomplete="off">
+        <div id="clientMergeResults" class="flex flex-col gap-2 mt-3"></div>
+      </div>`;
+    document.body.appendChild(wrap);
+    const input = document.getElementById('clientMergeSearch');
+    let timer = null;
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => searchClientMergeCandidates(input.value), 250); });
+    input.focus();
+}
+
+async function searchClientMergeCandidates(q) {
+    const box = document.getElementById('clientMergeResults');
+    if (!box) return;
+    q = (q || '').trim();
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    try {
+        const res = await fetch(`${CORE}/clients?q=${encodeURIComponent(q)}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+        const rows = (await res.json()).filter(c => c.id !== currentClientDetailId).slice(0, 20);
+        box.innerHTML = rows.length ? rows.map(c => {
+            const name = `${c.first_name_fa || c.first_name || ''} ${c.last_name_fa || c.last_name || ''}`.trim();
+            return `<button type="button" data-merge-client="${escapeHtml(c.id)}" data-merge-name="${escapeHtml(name)}" class="text-right p-2.5 rounded-lg text-xs" style="background:var(--bg-main);border:1px solid var(--border-subtle);color:var(--text-main);cursor:pointer;">
+                <b>${escapeHtml(name || '—')}</b><span style="color:var(--text-muted);"> · کد ملی: <span class="en">${escapeHtml(c.national_id || '—')}</span>${c.phone ? ` · <span class="en">${escapeHtml(c.phone)}</span>` : ''}</span></button>`;
+        }).join('') : '<div class="text-[11px]" style="color:var(--text-muted);">موردی پیدا نشد.</div>';
+    } catch (e) {
+        box.innerHTML = '<div class="text-[11px]" style="color:#f87171;">خطا در جستجو.</div>';
+    }
+}
+
+document.addEventListener('click', e => {
+    const merge = e.target.closest('[data-merge-client]');
+    if (merge) { mergeClientIntoCurrent(merge.dataset.mergeClient, merge.dataset.mergeName); return; }
+    if (e.target.closest('[data-merge-picker-close]') || e.target.id === 'clientMergePicker') document.getElementById('clientMergePicker')?.remove();
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('clientMergePicker')?.remove();
+});
+
 async function openClientProfile(clientId) {
     if (!currentUserSession) { openAuthModal(); return; }
     currentClientDetailId = clientId;
@@ -7537,6 +7648,7 @@ async function openClientProfile(clientId) {
                 </div>`).join('');
 
         renderClientActivityList(c.sanam_documents || [], c.office_jobs || []);
+        loadClientDuplicates(clientId);
 
         renderDraftRows();
         await renderClientInvoices(clientId);

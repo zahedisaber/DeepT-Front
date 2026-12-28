@@ -2401,9 +2401,13 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
             <div class="flex items-center gap-2">
                 <button type="button" onclick="openChatForClient()" class="text-xs font-black px-4 py-2 rounded-xl transition" style="background:var(--accent);color:var(--btn-text-on-accent);">🚀 شروع پروژه جدید</button>
                 <button type="button" onclick="openOfficeJobModal()" class="text-xs font-bold px-4 py-2 rounded-xl transition" style="background:var(--bg-main);color:var(--text-main);border:1px solid var(--border-subtle);">📋 ثبت ترجمه</button>
+                <button type="button" onclick="openClientMergePicker()" title="اگر این شخص با مشخصات دیگری هم ثبت شده، آن پرونده را در همین پروفایل ادغام کنید" class="text-xs font-bold px-3 py-2 rounded-xl transition" style="background:var(--bg-main);color:var(--text-main);border:1px solid var(--border-subtle);">🔗 ادغام</button>
                 <button type="button" onclick="deleteClient(currentClientDetailId)" class="text-xs font-bold px-3 py-2 rounded-xl transition" style="background:var(--bg-main);color:#f87171;border:1px solid var(--border-subtle);">🗑 حذف مشتری</button>
             </div>
         </div>
+
+        <!-- Likely duplicate records of this same person (DeepT-Core's client_merge.py) -->
+        <div id="cp-duplicates" class="hidden mb-5"></div>
 
         <!-- Quick stats -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
