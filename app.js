@@ -2538,7 +2538,8 @@ const DP_DOCS = [
       } },
     },
     { id:"kerman_medical_transcript", label:"ریزنمرات ساعتی دانشگاه علوم پزشکی", full:true, fields:[
-        { key:"title_hourly", label:"عنوان کارنامه ساعتی", kind:"simple", def:"Hourly Transcript" },
+        { key:"title_hourly", label:"عنوان کارنامه ساعتی", kind:"simple", def:"Transcript" },
+        { key:"subtitle_hourly", label:"زیرعنوان کارنامه ساعتی", kind:"simple", def:"Hour-based Report" },
         { key:"photo_caption", label:"عکس دارنده (وقتی عکس روی مدرک چاپ شده)", kind:"simple", def:"[Holder's Photo]" },
         { key:"title_overall", label:"عنوان کارنامه کل", kind:"simple", def:"Overall Transcript" },
         { key:"col_internship", label:"ستون کار/آموزی/ورزی", kind:"simple", def:"Training/Internship" },
@@ -2551,7 +2552,7 @@ const DP_DOCS = [
       // DEFAULT_GLOSSARY), saved as term_glossary["kerman_medical_transcript"].
       glossary: { defaults: {
           "دانشگاه علوم پزشکی کرمان": "Kerman University of Medical Sciences",
-          "کارنامه ساعتی": "Hourly Transcript",
+          "کارنامه ساعتی": "Hour-based Report",
           "کارنامه کل": "Overall Transcript",
           "کار/آموزی/ورزی": "Training/Internship",
           "ترم": "Semester",
@@ -2565,7 +2566,7 @@ const DP_DOCS = [
           "نام و نام خانوادگی": "Full Name",
           "فارغ التحصیل": "Graduated",
           "کارشناسی پیوسته": "Continuous Bachelor's",
-          "روزانه": "Day",
+          "روزانه": "Tuition-Free",
           "پیراپزشکی": "Paramedicine",
           "علوم آزمایشگاهی": "Laboratory Sciences",
           "سهمیه نهائی": "Final Quota",
