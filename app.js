@@ -147,6 +147,18 @@ const DOCUMENT_REGISTRY = {
         active:              true,
         chunkedUpload:       true,
     },
+    'kerman-medical-transcript': {
+        label:               'ریزنمرات دانشگاه علوم پزشکی کرمان',
+        // Kerman University of Medical Sciences: the hourly transcript
+        // (کارنامه ساعتی -- credits and hours by theory / practical /
+        // internship) and the overall transcript (کارنامه کل), together or
+        // apart; each page read in enlarged strips, points checked against
+        // credits x grade (see kerman_medical_transcript.py on DeepT-Back-End).
+        // Priced per page like the other transcripts.
+        endpoint: `${BACKEND}/api/translate/kerman-medical-transcript`,
+        active:              true,
+        chunkedUpload:       true,
+    },
     'insurance-record': {
         label:               'سوابق کامل بیمه تامین اجتماعی',
         endpoint: `${BACKEND}/api/translate/insurance-record`,
@@ -2522,6 +2534,40 @@ const DP_DOCS = [
           "انتقال وجه": "Fund Transfer",
           "خودپرداز": "ATM",
           "پایانه فروش": "POS Terminal",
+      } },
+    },
+    { id:"kerman_medical_transcript", label:"ریزنمرات دانشگاه علوم پزشکی کرمان", full:true, fields:[
+        { key:"university", label:"نام دانشگاه", kind:"simple", def:"Kerman University of Medical Sciences" },
+        { key:"title_hourly", label:"عنوان کارنامه ساعتی", kind:"simple", def:"Hourly Transcript" },
+        { key:"title_overall", label:"عنوان کارنامه کل", kind:"simple", def:"Overall Transcript" },
+        { key:"col_internship", label:"ستون کار/آموزی/ورزی", kind:"simple", def:"Internship" },
+        { key:"col_points", label:"ستون امتیاز", kind:"simple", def:"Points" },
+        { key:"stat_effective", label:"موثر", kind:"simple", def:"Effective" },
+        { key:"label_date_of_translation", label:"تاریخ ترجمه", kind:"simple", def:"Date of Translation" },
+    ],
+      // This document's own glossary (kerman_medical_transcript.py's
+      // DEFAULT_GLOSSARY), saved as term_glossary["kerman_medical_transcript"].
+      glossary: { defaults: {
+          "دانشگاه علوم پزشکی کرمان": "Kerman University of Medical Sciences",
+          "کارنامه ساعتی": "Hourly Transcript",
+          "کارنامه کل": "Overall Transcript",
+          "کار/آموزی/ورزی": "Internship",
+          "کارآموزی در عرصه": "Field Internship",
+          "قبول": "Passed",
+          "حذف آموزشی": "Administrative Withdrawal",
+          "انتخاب واحد": "Course Registration",
+          "حذف و اضافه": "Add/Drop",
+          "عادی": "Regular",
+          "میهمان به": "Guest at",
+          "فارغ التحصیل": "Graduated",
+          "کارشناسی پیوسته": "Continuous Bachelor's",
+          "روزانه": "Day",
+          "پیراپزشکی": "Paramedicine",
+          "علوم آزمایشگاهی": "Laboratory Sciences",
+          "سهمیه نهائی": "Final Quota",
+          "منطقه": "Region",
+          "نامشخص": "Not Specified",
+          "مدیر کل آموزش": "Director General of Education",
       } },
     },
     { id:"azad_transcript", label:"ریزنمرات دانشگاه آزاد", full:true, fields:[
