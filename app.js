@@ -2561,6 +2561,7 @@ const DP_DOCS = [
           "حذف و اضافه": "Add/Drop",
           "عادی": "Regular",
           "میهمان به": "Guest at",
+          "نام و نام خانوادگی": "Full Name",
           "فارغ التحصیل": "Graduated",
           "کارشناسی پیوسته": "Continuous Bachelor's",
           "روزانه": "Day",
