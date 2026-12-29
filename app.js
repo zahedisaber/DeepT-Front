@@ -2362,6 +2362,7 @@ const DP_DOCS = [
         // prints -- keys and defaults must match its PHRASE_DEFAULTS exactly
         // (generated from it). Saved as document_phrases["general_transcript"].
         { key:"document_subtitle", label:"عنوان کارنامه (زیر نام دانشگاه)", kind:"simple", def:"Academic Transcript of Records" },
+        { key:"photo_caption", label:"عکس دارنده (وقتی عکس روی مدرک چاپ شده)", kind:"simple", def:"[Holder's Photo]" },
         { key:"label_student_name", label:"برچسب نام دانشجو", kind:"simple", def:"Student Name" },
         { key:"label_father_name", label:"برچسب نام پدر", kind:"simple", def:"Father's Name" },
         { key:"label_date_of_birth", label:"برچسب تاریخ تولد", kind:"simple", def:"Date of Birth" },
@@ -2538,6 +2539,7 @@ const DP_DOCS = [
     },
     { id:"kerman_medical_transcript", label:"ریزنمرات ساعتی دانشگاه علوم پزشکی", full:true, fields:[
         { key:"title_hourly", label:"عنوان کارنامه ساعتی", kind:"simple", def:"Hourly Transcript" },
+        { key:"photo_caption", label:"عکس دارنده (وقتی عکس روی مدرک چاپ شده)", kind:"simple", def:"[Holder's Photo]" },
         { key:"title_overall", label:"عنوان کارنامه کل", kind:"simple", def:"Overall Transcript" },
         { key:"col_internship", label:"ستون کار/آموزی/ورزی", kind:"simple", def:"Training/Internship" },
         { key:"semester_ordinal", label:"ترم (ترم یک = Semester 1)", kind:"simple", def:"Semester" },
