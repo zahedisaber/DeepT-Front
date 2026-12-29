@@ -148,8 +148,8 @@ const DOCUMENT_REGISTRY = {
         chunkedUpload:       true,
     },
     'kerman-medical-transcript': {
-        label:               'ریزنمرات دانشگاه علوم پزشکی کرمان',
-        // Kerman University of Medical Sciences: the hourly transcript
+        label:               'ریزنمرات ساعتی دانشگاه علوم پزشکی',
+        // A university of medical sciences' hourly transcript (built on Kerman's)
         // (کارنامه ساعتی -- credits and hours by theory / practical /
         // internship) and the overall transcript (کارنامه کل), together or
         // apart; each page read in enlarged strips, points checked against
@@ -2536,8 +2536,7 @@ const DP_DOCS = [
           "پایانه فروش": "POS Terminal",
       } },
     },
-    { id:"kerman_medical_transcript", label:"ریزنمرات دانشگاه علوم پزشکی کرمان", full:true, fields:[
-        { key:"university", label:"نام دانشگاه", kind:"simple", def:"Kerman University of Medical Sciences" },
+    { id:"kerman_medical_transcript", label:"ریزنمرات ساعتی دانشگاه علوم پزشکی", full:true, fields:[
         { key:"title_hourly", label:"عنوان کارنامه ساعتی", kind:"simple", def:"Hourly Transcript" },
         { key:"title_overall", label:"عنوان کارنامه کل", kind:"simple", def:"Overall Transcript" },
         { key:"col_internship", label:"ستون کار/آموزی/ورزی", kind:"simple", def:"Training/Internship" },
@@ -8016,6 +8015,7 @@ const DOC_SAMPLE_IMAGES = {
     'insurance-list-receipt':        ['insurance-list-receipt-p1.jpg', 'insurance-list-receipt-p2.jpg'],
     'insurance-wage-record':         ['insurance-wage-record.jpg'],
     'building-permit':               ['building-permit.jpg'],
+    'kerman-medical-transcript':     ['medical-hourly-transcript.jpg'],
     'national-id-card':              ['national-id-card-front.jpg', 'national-id-card-back.jpg'],
 };
 
