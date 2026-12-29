@@ -158,6 +158,8 @@ const DOCUMENT_REGISTRY = {
         endpoint: `${BACKEND}/api/translate/kerman-medical-transcript`,
         active:              true,
         chunkedUpload:       true,
+        usePassportSession:  true,   // a confirmed passport is matched to the student
+        courseCodesToggle:   true,
     },
     'insurance-record': {
         label:               'سوابق کامل بیمه تامین اجتماعی',
