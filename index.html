@@ -1185,10 +1185,21 @@
             <button type="button" id="addPassportBtn" onclick="addExtraPassport()" class="hidden font-black px-3 py-1.5 rounded-lg" style="background:var(--accent);color:var(--btn-text-on-accent);">+ افزودن پاسپورت</button>          </div>
           <div id="confirmedPassportsList" class="space-y-1.5 mt-2"></div>
         </div>
-        <div id="ppModeButtons" class="space-y-2 mb-4">
-          <div id="ppPrivacyNote" class="hidden p-3 rounded-xl text-xs" style="background:var(--panel-bg);border:1px solid var(--accent);color:var(--text-main);line-height:1.9;">
-            🔒 <b>این مدرک را می‌توانید با اطلاعات شخصی پوشانده‌شده ترجمه کنید.</b> برای حفظ حریم خصوصی، تصویر پاسپورت بارگذاری نمی‌شود: مشخصات را <b>دستی</b> وارد کنید، از <b>مشتریان قبلی</b> انتخاب کنید، یا بدون پاسپورت ادامه دهید. در مرحله بعد با «پوشاندن اطلاعات شخصی» روی نام، کد ملی، عکس و ... کادر بکشید؛ این اطلاعات از مرورگر شما خارج نمی‌شود.
+        <div id="ppPrivacyChoice" class="hidden mb-4 p-3 rounded-xl text-xs" style="background:var(--panel-bg);border:1px solid var(--accent);color:var(--text-main);line-height:1.9;">
+          <div class="font-black text-sm mb-1">🔒 اطلاعات شخصی سند پوشانده شود؟</div>
+          این مدرک را می‌توانید با اطلاعات شخصی پوشانده‌شده (نام، کد ملی، تاریخ تولد، عکس و ...) ترجمه کنید؛ این اطلاعات از مرورگر شما خارج نمی‌شود و هنگام دانلود در فایل Word قرار می‌گیرد. در این حالت تصویر پاسپورت بارگذاری نمی‌شود و مشخصات آن دستی وارد می‌شود.
+          <div class="flex gap-2 mt-2">
+            <button type="button" onclick="chooseRedaction(true)" class="flex-1 py-2 rounded-lg font-black" style="background:var(--accent);color:var(--btn-text-on-accent);">بله، می‌پوشانم</button>
+            <button type="button" onclick="chooseRedaction(false)" class="flex-1 py-2 rounded-lg font-black border" style="border-color:var(--border-color);color:var(--text-main);background:var(--bg-main);">خیر، سند کامل ارسال شود</button>
           </div>
+        </div>
+        <div id="ppPrivacyNote" class="hidden p-3 rounded-xl text-xs" style="background:var(--panel-bg);border:1px solid var(--accent);color:var(--text-main);line-height:1.9;">
+          🔒 <b>اطلاعات شخصی پوشانده می‌شود.</b> برای حفظ حریم خصوصی، تصویر پاسپورت بارگذاری نمی‌شود: مشخصات را <b>دستی</b> وارد کنید، از <b>مشتریان قبلی</b> انتخاب کنید، یا بدون پاسپورت ادامه دهید. پس از انتخاب سند، ویرایشگر پوشاندن باز می‌شود. <a href="#" onclick="chooseRedaction(false);return false;" style="color:var(--accent);">تغییر</a>
+        </div>
+        <div id="ppPrivacyNo" class="hidden p-2 rounded-xl text-xs" style="color:var(--text-muted);">
+          سند بدون پوشاندن ارسال می‌شود. <a href="#" onclick="chooseRedaction(true);return false;" style="color:var(--accent);">پوشاندن اطلاعات شخصی</a>
+        </div>
+        <div id="ppModeButtons" class="space-y-2 mb-4">
           <button type="button" id="ppUploadModeBtn" onclick="ppSetMode('upload')" class="w-full flex items-center gap-3 p-3 rounded-xl border text-right transition" style="border-color:var(--border-color);background:var(--bg-main);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border-color)'">
             <span class="text-xl shrink-0">📤</span>
             <div><div class="font-black text-sm" style="color:var(--text-main);">بارگذاری تصویر پاسپورت</div><div class="text-xs mt-0.5" style="color:var(--text-muted);">اطلاعات به‌صورت خودکار استخراج می‌شود</div></div>

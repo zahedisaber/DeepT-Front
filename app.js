@@ -526,6 +526,7 @@ let trackingProjectsDatabase = [];
 let resetPasswordToken = null; // carried from ?reset_token=... on page load through to handleResetPassword()
 
 // ─── PASSPORT SESSION STATE ───
+let wantRedaction = null;   // a redactable document: true/false once the client chooses on the passport step
 let confirmedPassports = [];   // every confirmed passport lives here -- no more "first one is special"
 let selectedClientId   = null; // set when the session came from "select existing client" -- sent as client_id on submit
 
@@ -9771,6 +9772,7 @@ function resetTranslationPipeline() {
         if (p.session_id) fetch(`${getActiveBackendOrigin()}/passport/${p.session_id}`, { method:'DELETE' }).catch(()=>{});
     });
     confirmedPassports = [];
+    wantRedaction = null;
     selectedClientId = null;
     mainContactClientId = null;
     mainContactNationalId = null;
@@ -9830,7 +9832,8 @@ function showOnlyStage(stage) {
     if (stage === 'document') {
         const currentDocType = document.getElementById('docTemplate').value;
         document.getElementById('courseCodesToggleWrap').classList.toggle('hidden', !DOCUMENT_REGISTRY[currentDocType]?.courseCodesToggle);
-        document.getElementById('redactionWrap').classList.toggle('hidden', !DOCUMENT_REGISTRY[currentDocType]?.redaction);
+        // the editor only for a client who chose to cover the details on the passport step
+        document.getElementById('redactionWrap').classList.toggle('hidden', !(DOCUMENT_REGISTRY[currentDocType]?.redaction && wantRedaction === true));
     }
 }
 
@@ -10029,7 +10032,7 @@ async function ppConfirmSession() {
         if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'خطای سرور'); }
         const data = await res.json();
 
-        confirmedPassports.push({ session_id:data.session_id, first_name:first, last_name:last, first_name_fa:firstFa, last_name_fa:lastFa, father_name:father, date_of_birth:dob, national_id:national });
+        confirmedPassports.push({ uploaded: ppCurrentMode === 'upload', session_id:data.session_id, first_name:first, last_name:last, first_name_fa:firstFa, last_name_fa:lastFa, father_name:father, date_of_birth:dob, national_id:national });
         updateClientBadge();
 document.getElementById('pp-fields').classList.add('hidden');
 document.getElementById('ppModeButtons').classList.add('hidden');
@@ -10400,26 +10403,44 @@ function handleDocTypeSelected() {
     if (!docType) return;
     const docDef  = DOCUMENT_REGISTRY[docType];
     document.getElementById('docTypeSummaryLabel').textContent = docDef ? docDef.label : docType;
+    wantRedaction = null;   // asked again for each document type
     showOnlyStage('passport');
     toggleMultiPassportUI();
     applyPassportPrivacy();
 }
 
-// A document that can be redacted: no passport upload -- an uploaded
-// passport is read by the AI, which is just what covering the details
-// avoids. The passport is typed in by hand, taken from an earlier client,
-// or left out; the page says why and points to the redaction step.
-function docAllowsPassportUpload() {
+// Covering the personal details is decided at the start of the passport
+// step, before any passport is given: an uploaded passport is read by the AI,
+// which is just what covering the details avoids. A document that can be
+// redacted asks first; «بله» -> the passport is typed in, taken from an
+// earlier client, or left out (no upload), and the editor follows on the
+// document step; «خیر» -> everything as before.
+function docCanRedact() {
     const docDef = DOCUMENT_REGISTRY[document.getElementById('docTemplate').value];
-    return !(docDef && docDef.redaction);
+    return !!(docDef && docDef.redaction);
+}
+function docAllowsPassportUpload() {
+    return !(docCanRedact() && wantRedaction === true);
+}
+function chooseRedaction(yes) {
+    if (yes && confirmedPassports.some(p => p.uploaded)) {
+        showToast('⚠️ پاسپورتی بارگذاری شده است؛ برای پوشاندن اطلاعات، آن را حذف و مشخصات را دستی وارد کنید.');
+        return;
+    }
+    wantRedaction = !!yes;
+    applyPassportPrivacy();
 }
 function applyPassportPrivacy() {
+    const can = docCanRedact();
+    const undecided = can && wantRedaction === null;
     const allowed = docAllowsPassportUpload();
-    const btn = document.getElementById('ppUploadModeBtn');
-    const note = document.getElementById('ppPrivacyNote');
-    if (btn) btn.classList.toggle('hidden', !allowed);
-    if (note) note.classList.toggle('hidden', allowed);
-    if (!allowed && ppCurrentMode === 'upload') ppSetMode(null);
+    const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); };
+    show('ppPrivacyChoice', undecided);
+    show('ppModeButtons', !undecided);
+    show('ppPrivacyNote', can && wantRedaction === true);
+    show('ppPrivacyNo', can && wantRedaction === false);
+    show('ppUploadModeBtn', allowed);
+    if (undecided || (!allowed && ppCurrentMode === 'upload')) ppSetMode(null);
 }
 function reopenDocTypeStage() {
     showOnlyStage('doctype');
@@ -10454,6 +10475,7 @@ function confirmNewClient() {
         if (p.session_id) fetch(`${getActiveBackendOrigin()}/passport/${p.session_id}`, { method:'DELETE' }).catch(()=>{});
     });
     confirmedPassports = [];
+    wantRedaction = null;
     selectedClientId = null;
     mainContactClientId = null;
     mainContactNationalId = null;
@@ -10498,6 +10520,8 @@ function handleDocFileSelection(file) {
     document.getElementById('docFileInfo').classList.remove('hidden');
     document.getElementById('docDropText').classList.add('hidden');
     document.getElementById('submitBtn').disabled = false;
+    // the client chose to cover the details: the editor opens right away
+    if (wantRedaction === true && docCanRedact()) openRedaction();
 }
 
 // «پوشاندن اطلاعات شخصی»: the editor in assets/redaction.js. Applying it
