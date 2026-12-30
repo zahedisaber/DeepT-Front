@@ -28,9 +28,11 @@
     const KINDS = [
         { key: 'NAME',          fa: 'نام و نام خانوادگی', hint: 'e.g. Sara Ahmadi' },
         { key: 'FATHER',        fa: 'نام پدر',            hint: 'e.g. Ali' },
+        { key: 'STUDENT-NO',    fa: 'شماره دانشجویی / کد آموزشی', hint: 'e.g. 99123456' },
         { key: 'NATIONAL-ID',   fa: 'کد ملی',             hint: 'e.g. 0012345678' },
         { key: 'BIRTH-CERT-NO', fa: 'شماره شناسنامه',     hint: 'e.g. 1234' },
         { key: 'DOB',           fa: 'تاریخ تولد',         hint: 'e.g. 1380/03/15', date: true },
+        { key: 'PLACE',         fa: 'محل صدور / تولد',    hint: 'in English, e.g. Tehran' },
         { key: 'PHOTO',         fa: 'عکس',                noValue: true },
         { key: 'ADDRESS',       fa: 'آدرس',               hint: 'in English' },
         { key: 'PHONE',         fa: 'تلفن',               hint: 'e.g. 09120000000' },
@@ -197,9 +199,13 @@
         document.head.appendChild(st);
     }
 
-    // open(file, existing) -> Promise of {file, original, map, boxes, count} once applied, or null if
-    // cancelled. `file` is always the client's original PDF; `existing` (an earlier result) brings its boxes back.
-    async function open(file, existing) {
+    // open(file, existing, options) -> Promise of {file, original, map, boxes, count} once applied, or
+    // null if cancelled. `file` is always the client's original PDF; `existing` (an earlier result) brings
+    // its boxes back. options.items: this document type's personal items (kind keys) -- a checklist to
+    // cover, in order; options.prefill: {NAME, FATHER, DOB, NATIONAL-ID} from a passport typed in by hand.
+    async function open(file, existing, options) {
+        const items = (options && Array.isArray(options.items) ? options.items : []).filter(k => KIND[k]);
+        const prefill = (options && options.prefill) || {};
         await ensurePdfLibs();
         injectStyle();
         const srcBytes = new Uint8Array(await file.arrayBuffer());
@@ -209,6 +215,16 @@
             const boxes = (existing && existing.boxes ? existing.boxes : []).map(b => ({ ...b }));
             let nextId = boxes.reduce((m, b) => Math.max(m, b.id), 0) + 1;
             let selected = null;
+            const covered = k => boxes.some(b => b.kind === k);
+            const nextItem = () => items.find(k => !covered(k)) || null;
+            let current = nextItem() || 'NAME';   // the kind the next box gets
+            // a new box's value: what was typed for an earlier box of its kind, else the passport's
+            const defaultValue = kind => {
+                if (KIND[kind].noValue) return '';
+                const earlier = boxes.filter(b => b.kind === kind && String(b.value || '').trim());
+                return earlier.length ? earlier[earlier.length - 1].value : (prefill[kind] || '');
+            };
+            const kindChoices = items.length ? [...new Set([...items, 'OTHER'])].map(k => KIND[k]) : KINDS;
 
             const modal = document.createElement('div');
             modal.id = 'rdx-modal';
@@ -254,30 +270,51 @@
                 });
             }
 
+            function checklist() {
+                if (!items.length) return '';
+                const chips = [...new Set([...items, 'OTHER'])].map(k => {
+                    const done = covered(k), cur = k === current;
+                    return `<button type="button" data-item="${k}" style="margin:2px;padding:4px 8px;border-radius:999px;font-size:11px;cursor:pointer;`
+                         + `border:1px solid ${cur ? 'var(--accent,#2563eb)' : 'var(--border-color,#ccc)'};`
+                         + `background:${cur ? 'var(--accent,#2563eb)' : 'transparent'};color:${cur ? 'var(--btn-text-on-accent,#fff)' : 'inherit'}">`
+                         + `${done ? '✓ ' : ''}${esc(KIND[k].fa)}</button>`;
+                }).join('');
+                const left = items.filter(k => !covered(k));
+                return `<div style="margin-bottom:10px;font-size:12px;line-height:1.8">
+  <div style="font-weight:800;margin-bottom:4px">موارد شخصی این مدرک</div>
+  <div>${chips}</div>
+  <div style="margin-top:4px;opacity:.8">${left.length ? `کادر بعدی: <b>${esc(KIND[current].fa)}</b> — روی محل آن در سند بکشید.` : '✓ همه موارد پوشانده شد.'}</div>
+</div>`;
+            }
+
             function renderSide() {
                 if (!boxes.length) {
-                    sideEl.innerHTML = '<p style="font-size:12px;opacity:.75;line-height:1.9">هنوز کادری نکشیده‌اید. روی هر بخش شخصی سند (نام، نام پدر، کد ملی، شماره شناسنامه، تاریخ تولد، عکس، آدرس ...) بکشید.</p>';
+                    sideEl.innerHTML = checklist() + '<p style="font-size:12px;opacity:.75;line-height:1.9">هنوز کادری نکشیده‌اید. روی هر بخش شخصی سند (نام، نام پدر، کد ملی، شماره شناسنامه، تاریخ تولد، عکس ...) بکشید. اگر این مورد در چند صفحه تکرار شده، روی همه کادر بکشید.</p>';
+                    bindChecklist();
                     return;
                 }
-                sideEl.innerHTML = boxes.map(b => {
+                sideEl.innerHTML = checklist() + boxes.map(b => {
                     const k = KIND[b.kind];
                     return `<div class="rdx-item${b.id === selected ? ' sel' : ''}" data-id="${b.id}">
   <button type="button" class="rdx-del" data-del="${b.id}">حذف</button>
   <b>${esc(b.label)}</b> <span style="opacity:.7">· صفحه ${b.page + 1}</span>
-  <select data-kind="${b.id}">${KINDS.map(o => `<option value="${o.key}"${o.key === b.kind ? ' selected' : ''}>${esc(o.fa)}</option>`).join('')}</select>
+  <select data-kind="${b.id}">${(kindChoices.includes(KIND[b.kind]) ? kindChoices : [...kindChoices, KIND[b.kind]]).map(o => `<option value="${o.key}"${o.key === b.kind ? ' selected' : ''}>${esc(o.fa)}</option>`).join('')}</select>
   ${k.noValue ? '<div style="margin-top:4px;opacity:.75">در ترجمه: [Holder\'s Photo]</div>'
               : `<input type="text" data-val="${b.id}" value="${esc(b.value || '')}" placeholder="${esc(k.hint || '')} (اختیاری)">`}
 </div>`;
                 }).join('');
+                bindChecklist();
                 sideEl.querySelectorAll('[data-del]').forEach(btn => btn.onclick = () => {
                     const i = boxes.findIndex(b => b.id === +btn.dataset.del);
                     if (i >= 0) boxes.splice(i, 1);
+                    current = nextItem() || current;
                     renderBoxes(); renderSide();
                 });
                 sideEl.querySelectorAll('[data-kind]').forEach(sel => sel.onchange = () => {
                     const b = boxes.find(x => x.id === +sel.dataset.kind);
                     b.kind = sel.value;
-                    if (KIND[b.kind].noValue) b.value = '';
+                    b.value = KIND[b.kind].noValue ? '' : defaultValue(b.kind);
+                    current = nextItem() || current;
                     renderBoxes(); renderSide();
                 });
                 sideEl.querySelectorAll('[data-val]').forEach(inp => inp.oninput = () => {
@@ -287,6 +324,12 @@
                     if (e.target.closest('select,input,button')) return;
                     selected = +it.dataset.id; renderBoxes(); renderSide();
                 }));
+            }
+
+            function bindChecklist() {
+                sideEl.querySelectorAll('[data-item]').forEach(btn => btn.onclick = () => {
+                    current = btn.dataset.item; renderSide();
+                });
             }
 
             // the pages, drawn to fit the editor's width
@@ -323,7 +366,8 @@
                     e.preventDefault();
                     el.setPointerCapture(e.pointerId);
                     start = point(e);
-                    box = { id: nextId++, page: pageIndex, x: start.x, y: start.y, w: 0, h: 0, kind: 'NAME', value: '' };
+                    box = { id: nextId++, page: pageIndex, x: start.x, y: start.y, w: 0, h: 0, kind: current,
+                            value: defaultValue(current) };
                     boxes.push(box);
                     selected = box.id;
                 });
@@ -339,6 +383,7 @@
                     start = null;
                     if (box.w < 0.01 || box.h < 0.006) boxes.splice(boxes.indexOf(box), 1);   // a click, not a box
                     box = null;
+                    current = nextItem() || current;   // on to the next item still to cover
                     renderBoxes(); renderSide();
                 };
                 el.addEventListener('pointerup', end);
@@ -348,6 +393,9 @@
             modal.querySelector('[data-act="cancel"]').onclick = () => close(null);
             modal.querySelector('[data-act="apply"]').onclick = async e => {
                 if (!boxes.length) { close({ file, original: file, map: {}, boxes: [], count: 0 }); return; }
+                const left = items.filter(k => !covered(k));
+                if (left.length && !confirm('این موارد هنوز پوشانده نشده‌اند و در ترجمه خوانده می‌شوند:\n'
+                                            + left.map(k => '• ' + KIND[k].fa).join('\n') + '\n\nبا همین وضع ادامه می‌دهید؟')) return;
                 const btn = e.currentTarget;
                 btn.disabled = true; btn.textContent = 'در حال ساخت PDF...';
                 try {

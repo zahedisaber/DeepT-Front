@@ -1186,7 +1186,10 @@
           <div id="confirmedPassportsList" class="space-y-1.5 mt-2"></div>
         </div>
         <div id="ppModeButtons" class="space-y-2 mb-4">
-          <button type="button" onclick="ppSetMode('upload')" class="w-full flex items-center gap-3 p-3 rounded-xl border text-right transition" style="border-color:var(--border-color);background:var(--bg-main);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border-color)'">
+          <div id="ppPrivacyNote" class="hidden p-3 rounded-xl text-xs" style="background:var(--panel-bg);border:1px solid var(--accent);color:var(--text-main);line-height:1.9;">
+            🔒 <b>این مدرک را می‌توانید با اطلاعات شخصی پوشانده‌شده ترجمه کنید.</b> برای حفظ حریم خصوصی، تصویر پاسپورت بارگذاری نمی‌شود: مشخصات را <b>دستی</b> وارد کنید، از <b>مشتریان قبلی</b> انتخاب کنید، یا بدون پاسپورت ادامه دهید. در مرحله بعد با «پوشاندن اطلاعات شخصی» روی نام، کد ملی، عکس و ... کادر بکشید؛ این اطلاعات از مرورگر شما خارج نمی‌شود.
+          </div>
+          <button type="button" id="ppUploadModeBtn" onclick="ppSetMode('upload')" class="w-full flex items-center gap-3 p-3 rounded-xl border text-right transition" style="border-color:var(--border-color);background:var(--bg-main);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border-color)'">
             <span class="text-xl shrink-0">📤</span>
             <div><div class="font-black text-sm" style="color:var(--text-main);">بارگذاری تصویر پاسپورت</div><div class="text-xs mt-0.5" style="color:var(--text-muted);">اطلاعات به‌صورت خودکار استخراج می‌شود</div></div>
           </button>

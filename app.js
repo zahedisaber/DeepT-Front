@@ -126,7 +126,9 @@ const DOCUMENT_REGISTRY = {
         usePassportSession:  true,
         courseCodesToggle:   true,
         chunkedUpload:       true,
-        redaction:           true,   // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js)
+        // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js): this document's personal
+        // items, the checklist to cover. A document with this has no passport upload (privacy).
+        redaction:           ['NAME', 'FATHER', 'STUDENT-NO', 'NATIONAL-ID', 'BIRTH-CERT-NO', 'DOB', 'PLACE', 'PHOTO'],
     },
     'ferdowsi-transcript': {
         label:               'ریزنمرات دانشگاه فردوسی مشهد',
@@ -138,7 +140,9 @@ const DOCUMENT_REGISTRY = {
         usePassportSession:  true,
         courseCodesToggle:   true,
         chunkedUpload:       true,
-        redaction:           true,   // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js)
+        // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js): this document's personal
+        // items, the checklist to cover. A document with this has no passport upload (privacy).
+        redaction:           ['NAME', 'FATHER', 'STUDENT-NO', 'NATIONAL-ID', 'BIRTH-CERT-NO', 'DOB', 'PLACE'],
     },
     'bank-statement': {
         label:               'گردش حساب بانکی',
@@ -162,7 +166,9 @@ const DOCUMENT_REGISTRY = {
         chunkedUpload:       true,
         usePassportSession:  true,   // a confirmed passport is matched to the student
         courseCodesToggle:   true,
-        redaction:           true,   // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js)
+        // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js): this document's personal
+        // items, the checklist to cover. A document with this has no passport upload (privacy).
+        redaction:           ['NAME', 'FATHER', 'NATIONAL-ID', 'BIRTH-CERT-NO', 'DOB', 'STUDENT-NO', 'PHOTO'],
     },
     'insurance-record': {
         label:               'سوابق کامل بیمه تامین اجتماعی',
@@ -309,6 +315,12 @@ function renderDocDropdownList(query) {
         item.className = 'px-3 py-2 text-sm cursor-pointer';
         item.style.fontFamily = "'Vazirmatn',sans-serif";
         item.textContent = doc.active ? doc.label : `${doc.label} — به زودی`;
+        if (doc.active && doc.redaction) {   // can be translated with the personal details covered
+            const badge = document.createElement('span');
+            badge.textContent = ' 🔒 قابل پوشاندن اطلاعات شخصی';
+            badge.style.cssText = 'font-size:11px;color:var(--accent);margin-right:6px;';
+            item.appendChild(badge);
+        }
         if (!doc.active) {
             item.style.opacity = '0.5';
             item.style.cursor = 'not-allowed';
@@ -9828,6 +9840,7 @@ function showOnlyStage(stage) {
 /* ============ SECTION: PASSPORT STEPS EXTRACTION ============
    Upload / existing-client / manual / skip modes; session confirm + save. ============ */
 function ppSetMode(mode) {
+    if (mode === 'upload' && !docAllowsPassportUpload()) mode = 'manual';   // privacy: typed, never uploaded
     ppCurrentMode = mode;
     // Hide all sub-sections first
     document.getElementById('pp-upload-zone').classList.add('hidden');
@@ -9964,6 +9977,11 @@ if (ppDropZoneEl) {
 }
 
 async function ppRunExtraction() {
+    if (!docAllowsPassportUpload()) {   // privacy: this document's passport is typed in, never uploaded
+        showToast('🔒 برای این مدرک، مشخصات پاسپورت را دستی وارد کنید.');
+        ppSetMode('manual');
+        return;
+    }
     if (!ppSelectedFile) return;
     const btn = document.getElementById('pp-extract-btn');
     btn.disabled = true;
@@ -10384,6 +10402,24 @@ function handleDocTypeSelected() {
     document.getElementById('docTypeSummaryLabel').textContent = docDef ? docDef.label : docType;
     showOnlyStage('passport');
     toggleMultiPassportUI();
+    applyPassportPrivacy();
+}
+
+// A document that can be redacted: no passport upload -- an uploaded
+// passport is read by the AI, which is just what covering the details
+// avoids. The passport is typed in by hand, taken from an earlier client,
+// or left out; the page says why and points to the redaction step.
+function docAllowsPassportUpload() {
+    const docDef = DOCUMENT_REGISTRY[document.getElementById('docTemplate').value];
+    return !(docDef && docDef.redaction);
+}
+function applyPassportPrivacy() {
+    const allowed = docAllowsPassportUpload();
+    const btn = document.getElementById('ppUploadModeBtn');
+    const note = document.getElementById('ppPrivacyNote');
+    if (btn) btn.classList.toggle('hidden', !allowed);
+    if (note) note.classList.toggle('hidden', allowed);
+    if (!allowed && ppCurrentMode === 'upload') ppSetMode(null);
 }
 function reopenDocTypeStage() {
     showOnlyStage('doctype');
@@ -10488,7 +10524,16 @@ async function openRedaction() {
     const original = docRedaction ? docRedaction.original : docSelectedFile;
     let result;
     try {
-        result = await window.DeepTRedaction.open(original, docRedaction);
+        const docDef = DOCUMENT_REGISTRY[document.getElementById('docTemplate').value] || {};
+        // a passport typed in by hand fills the name, father's name, birth date and ID boxes
+        const pp = confirmedPassports[0] || {};
+        const prefill = {};
+        if (pp.first_name || pp.last_name) prefill['NAME'] = `${pp.first_name || ''} ${pp.last_name || ''}`.trim();
+        if (pp.father_name) prefill['FATHER'] = pp.father_name;
+        if (pp.date_of_birth) prefill['DOB'] = pp.date_of_birth;
+        if (pp.national_id) prefill['NATIONAL-ID'] = pp.national_id;
+        result = await window.DeepTRedaction.open(original, docRedaction,
+            { items: Array.isArray(docDef.redaction) ? docDef.redaction : [], prefill });
     } catch (e) {
         showToast('❌ ابزار پوشاندن بارگذاری نشد. اتصال اینترنت را بررسی کنید.');
         return;
