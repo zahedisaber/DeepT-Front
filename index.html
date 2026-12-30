@@ -1275,6 +1275,12 @@
           <input type="checkbox" id="includeCourseCodesCheckbox" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;">
           <label for="includeCourseCodesCheckbox" style="color:var(--text-main);cursor:pointer;">نمایش کد دروس در ترجمه <span style="color:var(--text-muted);">(در صورت عدم انتخاب، ستون کد درس حذف می‌شود)</span></label>
         </div>
+        <div id="redactionWrap" class="hidden mb-4 p-2.5 rounded-lg text-xs" style="background:var(--panel-bg);border:1px solid var(--border-color);">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="redactionBtn" onclick="openRedaction()" disabled class="px-3 py-1.5 rounded-lg font-bold" style="border:1px solid var(--accent);color:var(--accent);background:transparent;cursor:pointer;">🔒 پوشاندن اطلاعات شخصی (اختیاری)</button>
+            <span id="redactionStatus" style="color:var(--text-muted);">پیش از ارسال، روی نام، کد ملی، عکس و ... کادر بکشید تا این اطلاعات از مرورگر شما خارج نشود.</span>
+          </div>
+        </div>
         <div id="processingStatusBubble" class="hidden flex items-center gap-3 p-3 rounded-xl mb-3 text-sm" style="background:var(--panel-bg);border:1px solid var(--border-color);">
           <div id="statusMessageIcon" class="shrink-0" style="width:32px;height:32px;position:relative;">
             <video id="statusVideoIcon" autoplay loop muted playsinline style="width:32px;height:32px;object-fit:contain;display:block;">
@@ -3386,6 +3392,7 @@ AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAyhbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAA
 
 <script src="/price-catalog.js"></script>
 <script src="/hr-preview.js"></script>
+<script src="/assets/redaction.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

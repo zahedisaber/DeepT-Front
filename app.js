@@ -126,6 +126,7 @@ const DOCUMENT_REGISTRY = {
         usePassportSession:  true,
         courseCodesToggle:   true,
         chunkedUpload:       true,
+        redaction:           true,   // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js)
     },
     'ferdowsi-transcript': {
         label:               'ریزنمرات دانشگاه فردوسی مشهد',
@@ -137,6 +138,7 @@ const DOCUMENT_REGISTRY = {
         usePassportSession:  true,
         courseCodesToggle:   true,
         chunkedUpload:       true,
+        redaction:           true,   // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js)
     },
     'bank-statement': {
         label:               'گردش حساب بانکی',
@@ -160,6 +162,7 @@ const DOCUMENT_REGISTRY = {
         chunkedUpload:       true,
         usePassportSession:  true,   // a confirmed passport is matched to the student
         courseCodesToggle:   true,
+        redaction:           true,   // the «پوشاندن اطلاعات شخصی» editor (assets/redaction.js)
     },
     'insurance-record': {
         label:               'سوابق کامل بیمه تامین اجتماعی',
@@ -535,6 +538,10 @@ function getActiveBackendOrigin() {
 let ppSelectedFile  = null;
 let ppCurrentMode   = null;   // 'upload' | 'manual' | 'skip'
 let docSelectedFile = null;
+// the client's redaction of docSelectedFile (assets/redaction.js): {file,
+// original, map, boxes, count} -- or null. map ({"[NAME]": "..."}) stays in
+// this browser: saved per job, filled into the Word file on download.
+let docRedaction = null;
 
 // ═══════════════════════════════════════════════════════════
 // TOAST
@@ -9450,7 +9457,14 @@ async function downloadJobResult(jobId) {
         const byteChars = atob(job.result_file_b64);
         const byteNumbers = new Array(byteChars.length);
         for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
-        const byteArray = new Uint8Array(byteNumbers);
+        let byteArray = new Uint8Array(byteNumbers);
+        // a redacted upload: the client's own values in place of [NAME] ... (kept in this browser only)
+        const redactionMap = window.DeepTRedaction && window.DeepTRedaction.getForJob(jobId);
+        if (redactionMap) {
+            try {
+                byteArray = await window.DeepTRedaction.fillDocx(byteArray, redactionMap, await redactionDateFormat());
+            } catch (e) { /* the labels stay; the translator fills them in */ }
+        }
         const blob = new Blob([byteArray], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 
         const url = URL.createObjectURL(blob);
@@ -9752,6 +9766,8 @@ function resetTranslationPipeline() {
 
     ppSelectedFile  = null;
     docSelectedFile = null;
+    docRedaction    = null;
+    showRedactionStatus();
     ppSetMode(null);
 
     ppClearFields();
@@ -9802,6 +9818,7 @@ function showOnlyStage(stage) {
     if (stage === 'document') {
         const currentDocType = document.getElementById('docTemplate').value;
         document.getElementById('courseCodesToggleWrap').classList.toggle('hidden', !DOCUMENT_REGISTRY[currentDocType]?.courseCodesToggle);
+        document.getElementById('redactionWrap').classList.toggle('hidden', !DOCUMENT_REGISTRY[currentDocType]?.redaction);
     }
 }
 
@@ -10408,6 +10425,8 @@ function confirmNewClient() {
 
     ppSelectedFile  = null;
     docSelectedFile = null;
+    docRedaction    = null;
+    showRedactionStatus();
     document.getElementById('pp-upload-zone').classList.add('hidden');
     document.getElementById('pp-fields').classList.add('hidden');
      document.getElementById('ppModeButtons').classList.remove('hidden');
@@ -10437,10 +10456,62 @@ function handleDocFileSelection(file) {
         return;
     }
     docSelectedFile = file;
+    docRedaction = null;
+    showRedactionStatus();
     document.getElementById('docFileInfo').textContent = `📄 ${file.name} (${(file.size/1024).toFixed(0)} KB)`;
     document.getElementById('docFileInfo').classList.remove('hidden');
     document.getElementById('docDropText').classList.add('hidden');
     document.getElementById('submitBtn').disabled = false;
+}
+
+// «پوشاندن اطلاعات شخصی»: the editor in assets/redaction.js. Applying it
+// replaces docSelectedFile with the covered PDF; the original is kept so the
+// boxes can be edited again.
+function showRedactionStatus() {
+    const btn = document.getElementById('redactionBtn');
+    const status = document.getElementById('redactionStatus');
+    if (!btn || !status) return;
+    btn.disabled = !docSelectedFile;
+    if (docRedaction && docRedaction.count) {
+        btn.textContent = '🔒 ویرایش کادرها';
+        status.style.color = 'var(--accent)';
+        status.textContent = `✓ ${toPersianDigits(docRedaction.count)} ناحیه پوشانده شد؛ فقط سند پوشانده‌شده ارسال می‌شود.`;
+    } else {
+        btn.textContent = '🔒 پوشاندن اطلاعات شخصی (اختیاری)';
+        status.style.color = 'var(--text-muted)';
+        status.textContent = 'پیش از ارسال، روی نام، کد ملی، عکس و ... کادر بکشید تا این اطلاعات از مرورگر شما خارج نشود.';
+    }
+}
+
+async function openRedaction() {
+    if (!docSelectedFile || !window.DeepTRedaction) return;
+    const original = docRedaction ? docRedaction.original : docSelectedFile;
+    let result;
+    try {
+        result = await window.DeepTRedaction.open(original, docRedaction);
+    } catch (e) {
+        showToast('❌ ابزار پوشاندن بارگذاری نشد. اتصال اینترنت را بررسی کنید.');
+        return;
+    }
+    if (!result) return;   // cancelled: nothing changes
+    docRedaction = result.count ? result : null;
+    docSelectedFile = result.count ? result.file : original;
+    document.getElementById('docFileInfo').textContent =
+        `📄 ${docSelectedFile.name} (${(docSelectedFile.size/1024).toFixed(0)} KB)${docRedaction ? ' · 🔒' : ''}`;
+    showRedactionStatus();
+}
+
+// the translator's date format (for a typed date of birth), best effort
+let redactionDateFormatCache;
+async function redactionDateFormat() {
+    if (redactionDateFormatCache !== undefined) return redactionDateFormatCache;
+    try {
+        const res = await fetch(`${CORE}/users/me/preferences`, { headers: { 'Authorization': `Bearer ${getToken()}` } });
+        redactionDateFormatCache = res.ok ? ((await res.json()).date_format || 'long') : 'long';
+    } catch (e) {
+        redactionDateFormatCache = 'long';
+    }
+    return redactionDateFormatCache;
 }
 
 // Drag and drop on document zone
@@ -10582,6 +10653,9 @@ async function executeTranslationPipeline() {
         const includeCourseCodes = document.getElementById('includeCourseCodesCheckbox').checked;
         fd.append('include_course_codes', includeCourseCodes ? 'true' : 'false');
     }
+    // only whether the upload is covered goes to the server -- never the values
+    const sentRedaction = docDef.redaction && docRedaction ? docRedaction : null;
+    if (sentRedaction) fd.append('redacted', 'true');
     
     // Passport session(s) + client link. Every document type uses the
     // universal multi-passport contract.
@@ -10638,6 +10712,7 @@ async function executeTranslationPipeline() {
             if (docDef.courseCodesToggle) {
                 chunkedFd.append('include_course_codes', fd.get('include_course_codes'));
             }
+            if (fd.get('redacted')) chunkedFd.append('redacted', 'true');
             if (docDef.usePassportSession) {
                 fd.getAll('session_ids').forEach(sid => chunkedFd.append('session_ids', sid));
                 const cid = fd.get('client_id');
@@ -10687,6 +10762,9 @@ async function executeTranslationPipeline() {
         // downloading once ready) is a separate piece still to be built --
         // for now, just confirm the ticket was created and show the price.
         const ticket = await res.json();
+        if (sentRedaction && ticket.job_id && window.DeepTRedaction) {
+            window.DeepTRedaction.saveForJob(ticket.job_id, sentRedaction.map);   // filled in on download
+        }
 
         allJobsTerminal = false; // a fresh queued job exists now -- resume polling
         const priceLabel = ticket.price_toman ? `${ticket.price_toman.toLocaleString()} تومان` : '';
@@ -10720,6 +10798,8 @@ async function executeTranslationPipeline() {
 
 function resetDocZone() {
     docSelectedFile = null;
+    docRedaction = null;
+    showRedactionStatus();
     document.getElementById('docFileInfo').classList.add('hidden');
     document.getElementById('docDropText').classList.remove('hidden');
     document.getElementById('docFileInput').value = '';
