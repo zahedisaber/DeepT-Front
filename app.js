@@ -41,6 +41,10 @@ const BACKEND_RELAY = 'https://deept-backend-relay.zahedi-saber.workers.dev';
 //              else as well). The addresses themselves aren't written here.
 // ═══════════════════════════════════════════════════════════
 // DeepT's test account and Javan translation office.
+// Redaction («پوشاندن اطلاعات شخصی»): DeepT's test account only, while it is tried out.
+const REDACTION_ACCOUNTS = [
+    '1353340436f743fddd5f99790252f982a51c74de57bb631f6434208a7ff81b98',
+];
 const BIRTH_CERTIFICATE_ACCOUNTS = [
     '1353340436f743fddd5f99790252f982a51c74de57bb631f6434208a7ff81b98',
     'c9cb233c82fe991737942db44b6cd022af7403361450f51d66d89f673ef91409',
@@ -253,6 +257,13 @@ function emailHashFor(email) {
 }
 
 // Whether the signed-in account may see this entry (see onlyFor above).
+// redaction for this document and this account (the registry's list, and REDACTION_ACCOUNTS)
+function redactionFor(doc) {
+    if (!doc || !Array.isArray(doc.redaction) || !doc.redaction.length) return null;
+    const email = (localStorage.getItem('deept_user_email') || '').trim().toLowerCase();
+    const hash = emailHashFor(email);
+    return hash && REDACTION_ACCOUNTS.includes(hash) ? doc.redaction : null;
+}
 function docVisibleToUser(doc) {
     if (!doc.onlyFor) return true;
     const email = (localStorage.getItem('deept_user_email') || '').trim().toLowerCase();
@@ -315,7 +326,7 @@ function renderDocDropdownList(query) {
         item.className = 'px-3 py-2 text-sm cursor-pointer';
         item.style.fontFamily = "'Vazirmatn',sans-serif";
         item.textContent = doc.active ? doc.label : `${doc.label} — به زودی`;
-        if (doc.active && doc.redaction) {   // can be translated with the personal details covered
+        if (doc.active && redactionFor(doc)) {   // can be translated with the personal details covered
             const badge = document.createElement('span');
             badge.textContent = ' 🔒 قابل پوشاندن اطلاعات شخصی';
             badge.style.cssText = 'font-size:11px;color:var(--accent);margin-right:6px;';
@@ -9833,7 +9844,7 @@ function showOnlyStage(stage) {
         const currentDocType = document.getElementById('docTemplate').value;
         document.getElementById('courseCodesToggleWrap').classList.toggle('hidden', !DOCUMENT_REGISTRY[currentDocType]?.courseCodesToggle);
         // the editor only for a client who chose to cover the details on the passport step
-        document.getElementById('redactionWrap').classList.toggle('hidden', !(DOCUMENT_REGISTRY[currentDocType]?.redaction && wantRedaction === true));
+        document.getElementById('redactionWrap').classList.toggle('hidden', !(redactionFor(DOCUMENT_REGISTRY[currentDocType]) && wantRedaction === true));
     }
 }
 
@@ -10417,7 +10428,7 @@ function handleDocTypeSelected() {
 // document step; «خیر» -> everything as before.
 function docCanRedact() {
     const docDef = DOCUMENT_REGISTRY[document.getElementById('docTemplate').value];
-    return !!(docDef && docDef.redaction);
+    return !!redactionFor(docDef);
 }
 function docAllowsPassportUpload() {
     return !(docCanRedact() && wantRedaction === true);
@@ -10557,7 +10568,7 @@ async function openRedaction() {
         if (pp.date_of_birth) prefill['DOB'] = pp.date_of_birth;
         if (pp.national_id) prefill['NATIONAL-ID'] = pp.national_id;
         result = await window.DeepTRedaction.open(original, docRedaction,
-            { items: Array.isArray(docDef.redaction) ? docDef.redaction : [], prefill });
+            { items: redactionFor(docDef) || [], prefill });
     } catch (e) {
         showToast('❌ ابزار پوشاندن بارگذاری نشد. اتصال اینترنت را بررسی کنید.');
         return;
@@ -10723,7 +10734,7 @@ async function executeTranslationPipeline() {
         fd.append('include_course_codes', includeCourseCodes ? 'true' : 'false');
     }
     // only whether the upload is covered goes to the server -- never the values
-    const sentRedaction = docDef.redaction && docRedaction ? docRedaction : null;
+    const sentRedaction = redactionFor(docDef) && docRedaction ? docRedaction : null;
     if (sentRedaction) fd.append('redacted', 'true');
     
     // Passport session(s) + client link. Every document type uses the
